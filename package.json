@@ -10,7 +10,9 @@
     "build": "vite build apps/web",
     "mcp": "tsx apps/mcp/src/main.ts",
     "test": "tsx --test tests/*.test.ts",
-    "check": "tsc --noEmit && npm test && npm run build"
+    "check": "npm run format:check && tsc --noEmit && npm test && npm run build",
+    "format": "prettier --write \"apps/*/src/**/*.{ts,tsx,css}\" apps/web/index.html \"packages/**/*.ts\" \"tests/**/*.ts\" package.json tsconfig.json",
+    "format:check": "prettier --check \"apps/*/src/**/*.{ts,tsx,css}\" apps/web/index.html \"packages/**/*.ts\" \"tests/**/*.ts\" package.json tsconfig.json"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.3",

@@ -17,7 +17,7 @@ npm ci
 npm run dev
 ```
 
-Open the local address printed by Vite. Run `npm run check` to type-check, run the tests and build the web app.
+Open the local address printed by Vite. Run `npm run check` to check formatting and types, run the tests and build the web app. See [Contributing](CONTRIBUTING.md) for the development workflow.
 
 ## Connect a local MCP client
 
