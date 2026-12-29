@@ -4,7 +4,9 @@ The strongest portfolio demonstration is a new background with a verifiably unch
 
 ## Architecture
 
-The current [web app](../apps/web/src/main.tsx) and [stdio server](../apps/mcp/src/main.ts) each load the same reproducible [fixture](../packages/workspace/src/example.ts). The following is the proposed path to a shared, editable project.
+The [web app](../apps/web/src/main.tsx) sends imports and position updates to a [loopback API](../apps/api/src/projects/http.ts) mounted by Vite. The [storage module](../packages/storage/src/project.ts) keeps original bytes, thumbnails and positions together so one SQLite transaction can commit an import. Decoding happens before the transaction. The [stdio server](../apps/mcp/src/main.ts) defaults to the [fixture](../packages/workspace/src/example.ts). In project mode it opens a read-only connection and queries on each tool call. Imported revisions are roots. Previews are for inspection only.
+
+The following diagram shows the proposed next stages, including separate file storage and a worker for generated outputs.
 
 ```mermaid
 flowchart LR

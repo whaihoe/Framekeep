@@ -1,3 +1,11 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  openProject,
+  addImage,
+  move,
+} from "../packages/storage/src/project.ts";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import test from "node:test";
@@ -46,3 +54,54 @@ test(
     }
   },
 );
+
+test("project mode reads new imports and position changes without exposing the original", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "framekeep-mcp-"));
+  const file = join(dir, "project.sqlite");
+  const db = openProject(file);
+  const client = new Client({ name: "project-test", version: "1" });
+  t.after(async () => {
+    await client.close();
+    db.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  await client.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: ["--import", "tsx", "apps/mcp/src/main.ts", "--project"],
+      env: { FRAMEKEEP_PROJECT_FILE: file },
+    }),
+  );
+  const tree = async () =>
+    (await client.callTool({ name: "get_canvas_tree" })).structuredContent;
+  assert.deepEqual(await tree(), { revisions: [] });
+  const bytes = await sharp({
+    create: { width: 900, height: 450, channels: 4, background: "blue" },
+  })
+    .png()
+    .toBuffer();
+  const id = await addImage(db, "label.png", bytes);
+  move(db, id, 11, -5);
+  assert.deepEqual(await tree(), {
+    revisions: [
+      { id, title: "label.png", parents: [], position: { x: 11, y: -5 } },
+    ],
+  });
+  const result = await client.callTool({
+    name: "preview_revision",
+    arguments: { id },
+  });
+  const [image] = result.content as { data: string }[];
+  assert.equal(
+    (await sharp(Buffer.from(image.data, "base64")).metadata()).width,
+    640,
+  );
+  assert.ok(
+    (
+      await client.callTool({
+        name: "preview_revision",
+        arguments: { id: "mix" },
+      })
+    ).isError,
+  );
+});
