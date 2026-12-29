@@ -23,29 +23,31 @@ function Artwork({ id }: { id: string }) {
   }, [frame]);
   return <canvas ref={ref} width={frame.width} height={frame.height} />;
 }
+const compact = window.matchMedia("(max-width: 600px)").matches;
 const nodes = revisions.map(({ id, title, parents }, index) => ({
   id,
-  position: parents.length ? { x: 410, y: 125 } : { x: 0, y: index * 250 },
-  sourcePosition: Position.Right,
-  targetPosition: Position.Left,
+  position: compact
+    ? parents.length
+      ? { x: 48, y: 215 }
+      : { x: index * 195, y: 0 }
+    : parents.length
+      ? { x: 410, y: 125 }
+      : { x: 0, y: index * 250 },
+  sourcePosition: compact ? Position.Bottom : Position.Right,
+  targetPosition: compact ? Position.Top : Position.Left,
   type: parents.length ? "output" : "input",
   data: {
     label: (
       <>
         <Artwork id={id} />
         <strong>{title}</strong>
-        <small>
-          {parents.length ? "MERGE" : "SOURCE"} / 0{index + 1}
-        </small>
       </>
     ),
   },
   style: {
-    width: 290,
-    padding: 8,
-    borderRadius: 15,
-    border: "1px solid #dadbd4",
-    boxShadow: "0 5px 15px #2523140c",
+    width: compact ? (parents.length ? 270 : 170) : 290,
+    padding: 6,
+    borderRadius: 14,
   },
 }));
 const edges = revisions.flatMap(({ id, parents }) =>
@@ -53,29 +55,28 @@ const edges = revisions.flatMap(({ id, parents }) =>
     id: source + "-" + id,
     source,
     target: id,
-    style: { stroke: "#747969", strokeWidth: 2 },
+    style: { stroke: "#a7aaa8", strokeWidth: 2 },
   })),
 );
 createRoot(document.getElementById("root")!).render(
   <main>
-    <header>
-      <b>Framekeep</b>
-      <span>01 &nbsp; / &nbsp; Landscape study</span>
-      <em>Local demo</em>
-    </header>
+    <h1>Framekeep</h1>
     <section>
       <ReactFlow
         defaultNodes={nodes}
         defaultEdges={edges}
         fitView
-        fitViewOptions={{ padding: 0.16, maxZoom: 1.2 }}
+        fitViewOptions={{ padding: compact ? 0.12 : 0.2, maxZoom: 1.2 }}
         nodesConnectable={false}
         deleteKeyCode={null}
       >
-        <Background color="#cbcfc3" gap={20} />
-        <Controls showInteractive={false} />
+        <Background color="#dedfdd" gap={24} />
+        <Controls
+          position="bottom-center"
+          orientation="horizontal"
+          showInteractive={false}
+        />
       </ReactFlow>
     </section>
-    <footer>Drag to arrange · Scroll to zoom</footer>
   </main>,
 );
