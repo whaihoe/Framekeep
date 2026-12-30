@@ -4,7 +4,7 @@ import { Icon } from "./Icon.tsx";
 import { rememberView, savedView } from "./viewport.ts";
 import { Generate } from "./Generate.tsx";
 import { Editor } from "./Editor.tsx";
-import { workspace, api, call, type Item } from "./client.ts";
+import { api, call, type Item } from "./client.ts";
 import React, { useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { ReactFlow, Background, SelectionMode, Position } from "@xyflow/react";

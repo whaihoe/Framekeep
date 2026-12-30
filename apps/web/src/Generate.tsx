@@ -1,3 +1,4 @@
+import { Requests } from "./Direction.tsx";
 import { Plan } from "./Plan.tsx";
 import { Codex } from "./Codex.tsx";
 import { Icon } from "./Icon.tsx";
@@ -112,6 +113,7 @@ export function Generate({ done }: { done: (child?: string) => void }) {
           </p>
           <Plan prompt={prompt} apply={setPrompt} />
           <Codex prompt={prompt} open={done} />
+          <Requests />
           <button className="cancel" onClick={() => done()}>
             Close
           </button>

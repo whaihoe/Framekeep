@@ -1,3 +1,5 @@
+import { createProject, library } from "../packages/storage/src/library.ts";
+import { copyImage, renameFolder } from "../packages/storage/src/folders.ts";
 import { decide } from "../packages/storage/src/direction.ts";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -83,6 +85,35 @@ test("project mode reads new imports and position changes without exposing the o
     .toBuffer();
   const id = await addImage(db, "label.png", bytes);
   move(db, id, 11, -5);
+  const scope = library(openProject(file), false, file);
+  const studio = createProject(db, "Portfolio", file);
+  const copied = await copyImage(scope, "default", studio.id, id);
+  assert.equal(await copyImage(scope, "default", studio.id, id), copied);
+  scope.close();
+  const find = async (folder?: string) =>
+    (
+      await client.callTool({
+        name: "find_images",
+        arguments: { query: "LABEL", folder },
+      })
+    ).structuredContent as { status: string };
+  assert.equal((await find())?.status, "ambiguous");
+  assert.equal((await find("unknown"))?.status, "missing");
+  renameFolder(db, studio.id, "Another Portfolio");
+  assert.throws(() => renameFolder(db, "default", "another portfolio"));
+  assert.deepEqual(await find("Another portfolio"), {
+    status: "unique",
+    matches: [
+      {
+        workspace: studio.id,
+        folder: "Another Portfolio",
+        title: "label.png",
+        id: copied,
+        active: false,
+      },
+    ],
+    unavailable: [],
+  });
   assert.deepEqual(await tree(), {
     revisions: [
       { id, title: "label.png", parents: [], position: { x: 11, y: -5 } },

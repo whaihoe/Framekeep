@@ -1,3 +1,9 @@
+import {
+  folderIndex,
+  renameFolder,
+  copyImage,
+} from "../../../../packages/storage/src/folders.ts";
+import type { library } from "../../../../packages/storage/src/library.ts";
 import { difference } from "../../../../packages/storage/src/difference.ts";
 import { screenSchema } from "../../../../packages/storage/src/render.ts";
 import {
@@ -53,6 +59,7 @@ export async function studio(
   url: URL,
   req: IncomingMessage,
   res: ServerResponse,
+  catalog?: ReturnType<typeof library>,
 ) {
   const sid = req.headers.cookie?.match(/(?:^|; )framekeep=([a-f0-9-]+)/)?.[1];
   const session = sid ? sessions.get(sid) : undefined;
@@ -169,13 +176,36 @@ export async function studio(
       cancelRequest(db, z.uuid().parse(input.request));
       return send({});
     }
+    if (catalog && action === "folders")
+      return send(
+        folderIndex(db, catalog).map(({ images, ...p }) => ({
+          ...p,
+          count: images.length,
+          cover: images.find((i) => i.active)?.id ?? images.at(-1)?.id,
+        })),
+      );
+    if (catalog && action === "rename-folder") {
+      renameFolder(db, id, input.name);
+      return send({});
+    }
+    if (catalog && action === "copy-image") {
+      const folder = z.union([z.literal("default"), z.uuid()]);
+      return send({
+        id: await copyImage(
+          catalog,
+          folder.parse(input.from),
+          folder.parse(input.to),
+          z.uuid().parse(id),
+        ),
+      });
+    }
     if (action === "projects") return send(projects(db));
     if (action === "new-project") {
       try {
         return send(createProject(db, input.name));
       } catch {
         return send(
-          { error: "Use a unique project name of up to 60 characters." },
+          { error: "Use a unique folder name of up to 60 characters." },
           400,
         );
       }

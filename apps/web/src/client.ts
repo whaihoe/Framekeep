@@ -36,7 +36,15 @@ export const file = (id: string) => api + "file?id=" + id;
 export class Conflict extends Error {}
 export async function call(action: string, id: string, data: object = {}) {
   const response = await fetch(
-    (action === "projects" || action === "new-project" ? rootApi : api) +
+    ([
+      "projects",
+      "new-project",
+      "folders",
+      "rename-folder",
+      "copy-image",
+    ].includes(action)
+      ? rootApi
+      : api) +
       action +
       "?id=" +
       id,

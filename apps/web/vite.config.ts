@@ -26,7 +26,7 @@ export default defineConfig({
         server.httpServer?.once("close", catalog.close);
         server.middlewares.use("/api/images", (req, res) => {
           const match = req.url?.match(/^\/p\/([a-f0-9-]{36})\//);
-          if (!match) return void projectApi(db, req, res);
+          if (!match) return void projectApi(db, req, res, catalog);
           req.url = req.url!.slice(match[0].length - 1);
           try {
             void projectApi(catalog.get(match[1]), req, res);

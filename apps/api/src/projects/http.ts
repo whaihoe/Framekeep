@@ -1,3 +1,4 @@
+import type { library } from "../../../../packages/storage/src/library.ts";
 import { studio } from "./studio.ts";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { DatabaseSync } from "node:sqlite";
@@ -16,6 +17,7 @@ export async function projectApi(
   db: DatabaseSync,
   req: IncomingMessage,
   res: ServerResponse,
+  catalog?: ReturnType<typeof library>,
 ) {
   const send = (status: number, message = "") => {
     res.statusCode = status;
@@ -36,7 +38,7 @@ export async function projectApi(
     const url = new URL(req.url!, "http://" + host);
     const id = url.pathname.slice(1);
     if (id && !/^[a-f0-9-]{36}$/.test(id))
-      return await studio(db, url, req, res);
+      return await studio(db, url, req, res, catalog);
     if (req.method === "GET") {
       if (!id) {
         res.setHeader("Content-Type", "application/json");

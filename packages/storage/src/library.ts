@@ -11,7 +11,13 @@ export function projects(root: DatabaseSync) {
     )
     .all();
   return [
-    { id: "default", name: "Local project" },
+    {
+      id: "default",
+      name: String(
+        root.prepare("SELECT value FROM settings WHERE name='root-name'").get()
+          ?.value ?? "Local project",
+      ),
+    },
     ...entries.map((row) => ({
       id: String(row.name).slice(8),
       name: String(row.value),
@@ -24,7 +30,13 @@ export function createProject(
   path = projectFile,
 ) {
   const title = z.string().trim().min(1).max(60).parse(name);
-  if (projects(root).some((p) => p.name.toLowerCase() === title.toLowerCase()))
+  if (
+    projects(root).some(
+      (p) =>
+        p.name.normalize("NFKC").toLowerCase() ===
+        title.normalize("NFKC").toLowerCase(),
+    )
+  )
     throw Error("Choose a unique project name.");
   const id = randomUUID();
   openProject(path + "." + id + ".sqlite").close();

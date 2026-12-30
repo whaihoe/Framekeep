@@ -571,3 +571,90 @@ dialog[open]:not(:has(:focus-visible)) {
   margin: 0;
   letter-spacing: -0.6px;
 }
+
+.projectName svg {
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.generate.projects {
+  width: min(520px, 94vw);
+  color: #193529;
+}
+.folderHead,
+.folderRow,
+.projects form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.folderHead {
+  justify-content: space-between;
+}
+.projects .folderHead button,
+.projects .folderRow button + button {
+  width: auto;
+  border: none;
+  padding: 8px;
+  background: transparent;
+  color: #57655e;
+  font-size: 13px;
+}
+.projects .folderHead button {
+  font-size: 24px;
+  line-height: 1;
+}
+.projects .folderRow button:first-child {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  border-color: transparent;
+}
+.projects .folderRow button:hover {
+  background: #f0f5f2;
+}
+.projects .folderRow img,
+.projects .folderRow i {
+  width: 64px;
+  height: 46px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: #e2ede7;
+  flex-shrink: 0;
+}
+.folderRow i {
+  clip-path: polygon(0 0, 40% 0, 52% 14%, 100% 14%, 100% 100%, 0 100%);
+}
+.folderRow small {
+  display: block;
+  color: #56695f;
+  margin-top: 4px;
+}
+.projects form button {
+  width: auto;
+  white-space: nowrap;
+}
+.projects input[type="search"] {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #ccd7d2;
+  border-radius: 10px;
+  margin-bottom: 12px;
+}
+@media (max-width: 480px) {
+  .projects form {
+    flex-wrap: wrap;
+  }
+  .projects form button {
+    flex: 1;
+  }
+  .generate.projects {
+    padding: 16px;
+  }
+  .projects .folderRow img,
+  .projects .folderRow i {
+    width: 44px;
+    height: 38px;
+  }
+}

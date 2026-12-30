@@ -1,3 +1,4 @@
+import { Organize } from "./Projects.tsx";
 import { Direction } from "./Direction.tsx";
 import { Inspect } from "./Inspect.tsx";
 import { Corners, ScreenSettings } from "./Screen.tsx";
@@ -673,6 +674,7 @@ export function Editor({
               </>
             )}
           </details>
+          <Organize id={id} title={title} />
           <Direction id={id} />
           {[prior?.id, item.successor].map(
             (target, i) =>

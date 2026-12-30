@@ -424,10 +424,10 @@ header nav {
   max-width: 100%;
   overflow-wrap: anywhere;
 }
-.projects details {
+.generate details {
   overflow-wrap: anywhere;
 }
-.projects details > div {
+.generate details > div {
   padding: 10px 0;
   border-top: 1px solid #dbe2db;
 }
