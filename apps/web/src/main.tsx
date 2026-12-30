@@ -1,3 +1,4 @@
+import { Dock, useHand } from "./Dock.tsx";
 import { Icon } from "./Icon.tsx";
 import { rememberView, savedView } from "./viewport.ts";
 import { Generate } from "./Generate.tsx";
@@ -5,7 +6,7 @@ import { Editor } from "./Editor.tsx";
 import { api, call, type Item } from "./client.ts";
 import React, { useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
-import { ReactFlow, Background, Controls, Position } from "@xyflow/react";
+import { ReactFlow, Background, SelectionMode, Position } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import "./style.css";
 import "./canvas.css";
@@ -107,6 +108,7 @@ function Workspace() {
   const [gallery, setGallery] = React.useState(false);
   const [archive, setArchive] = React.useState(false);
   const active = items.find((i) => i.id === selected && !i.archived);
+  const { hand, setHand } = useHand(!gallery && !generate && !active);
   async function refresh(next?: string, background = false, poll = false) {
     if (background && polling.current) return;
     if (background) polling.current = true;
@@ -401,6 +403,21 @@ function Workspace() {
             onNodeDoubleClick={(_, node) => {
               if (items.length && !archive) select(node.id);
             }}
+            className={hand ? "panning" : "selecting"}
+            panOnScroll
+            panOnScrollSpeed={1}
+            zoomOnScroll={false}
+            zoomOnPinch
+            zoomActivationKeyCode={["Meta", "Control"]}
+            zoomOnDoubleClick={false}
+            panOnDrag={hand ? true : [1]}
+            panActivationKeyCode={null}
+            selectionKeyCode={null}
+            selectionMode={SelectionMode.Partial}
+            selectionOnDrag={!hand}
+            multiSelectionKeyCode={["Shift", "Meta", "Control"]}
+            nodesDraggable={!hand}
+            elementsSelectable={!hand}
             defaultNodes={items.length ? images : nodes}
             defaultEdges={items.length ? links : edges}
             fitView={!viewport}
@@ -446,12 +463,7 @@ function Workspace() {
             }}
           >
             <Background color="#c9ceca" gap={21} size={1.25} />
-            <Controls
-              position="bottom-center"
-              orientation="horizontal"
-              showInteractive={false}
-              fitViewOptions={fit}
-            />
+            <Dock hand={hand} setHand={setHand} padding={fit.padding} />
           </ReactFlow>
         )}
       </section>

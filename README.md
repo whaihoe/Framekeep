@@ -1,5 +1,7 @@
 # Framekeep
 
+[Framekeep 0.2 · Canvas and Iteration](docs/0.2.md) tracks features and acceptance criteria.
+
 Take the sky from one image and the mountains from another. Keep both originals, inspect the result and trace it back to its sources.
 
 ![Two draggable source images feeding a merged landscape](docs/canvas.png)

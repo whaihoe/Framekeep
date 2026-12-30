@@ -420,3 +420,67 @@ dialog[open]:not(:has(:focus-visible)) {
     }
   }
 }
+
+.react-flow.selecting .react-flow__pane {
+  cursor: crosshair;
+}
+.react-flow.panning .react-flow__node {
+  pointer-events: none;
+}
+.react-flow.panning .react-flow__pane {
+  cursor: grab;
+}
+.react-flow.panning .react-flow__pane:active {
+  cursor: grabbing;
+}
+.react-flow .dock {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: white;
+  padding: 5px;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  margin-bottom: 20px;
+}
+.dock button {
+  font: 500 19px system-ui;
+  background: transparent;
+  color: var(--ink);
+  border: none;
+  border-radius: 11px;
+  cursor: pointer;
+  height: 40px;
+  min-width: 40px;
+  display: grid;
+  place-items: center;
+}
+.dock button svg {
+  width: 20px;
+  height: 20px;
+}
+.dock i {
+  height: 22px;
+  width: 1px;
+  background: var(--line);
+  margin: 0 4px;
+}
+.dock button.percent {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  width: 54px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .dock button:hover {
+    background: #eff3ef;
+  }
+}
+.dock button[aria-pressed="true"] {
+  background: #164c3a;
+  color: white;
+}
+.react-flow .react-flow__selection {
+  background: #0e96681a;
+  border: 1px solid #18785e;
+}
