@@ -1,3 +1,4 @@
+import { studio } from "./studio.ts";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
@@ -23,16 +24,19 @@ export async function projectApi(
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
   const host = req.headers.host;
+  const callback = req.method === "GET" && req.url?.startsWith("/callback?");
   if (
     !/^127\.0\.0\.1:\d+$/.test(host ?? "") ||
     req.socket.remoteAddress !== "127.0.0.1" ||
     (req.headers.origin && req.headers.origin !== "http://" + host) ||
-    req.headers["sec-fetch-site"] === "cross-site"
+    (!callback && req.headers["sec-fetch-site"] === "cross-site")
   )
     return send(403);
   try {
     const url = new URL(req.url!, "http://" + host);
     const id = url.pathname.slice(1);
+    if (id && !/^[a-f0-9-]{36}$/.test(id))
+      return await studio(db, url, req, res);
     if (req.method === "GET") {
       if (!id) {
         res.setHeader("Content-Type", "application/json");

@@ -1,0 +1,201 @@
+import { outbound } from "../../../../packages/storage/src/render.ts";
+import { generate } from "./comfy.ts";
+import type { DatabaseSync } from "node:sqlite";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { randomUUID } from "node:crypto";
+import { z } from "zod";
+import { list, preview } from "../../../../packages/storage/src/project.ts";
+import {
+  source,
+  recipe,
+  commitEdit,
+  Problem,
+  render,
+} from "../../../../packages/storage/src/render.ts";
+import { Assistant } from "./assistant.ts";
+import { Renderer } from "./ideogram.ts";
+
+const sessions = new Map<
+  string,
+  { renderer: Renderer; assistant: Assistant; seen: number }
+>();
+export async function studio(
+  db: DatabaseSync,
+  url: URL,
+  req: IncomingMessage,
+  res: ServerResponse,
+) {
+  const sid = req.headers.cookie?.match(/(?:^|; )framekeep=([a-f0-9-]+)/)?.[1];
+  const session = sid ? sessions.get(sid) : undefined;
+  const send = (data: unknown, status = 200) => {
+    res.statusCode = status;
+    res.setHeader("Content-Type", "application/json");
+    res.end(JSON.stringify(data));
+  };
+  const image = (value: Uint8Array) => {
+    res.setHeader("Content-Type", "image/png");
+    res.end(value);
+  };
+  const action = url.pathname.slice(1);
+  const id = url.searchParams.get("id") ?? "";
+  try {
+    if (req.method === "GET" && action === "workspace") {
+      if (req.headers["sec-fetch-site"] !== "same-origin") return send({}, 403);
+      for (const [key, s] of sessions)
+        if (Date.now() - s.seen > 8 * 3600000) sessions.delete(key);
+      if (!session || !sessions.has(sid!)) {
+        const key = randomUUID();
+        sessions.set(key, {
+          renderer: new Renderer(),
+          assistant: new Assistant(),
+          seen: Date.now(),
+        });
+        res.setHeader(
+          "Set-Cookie",
+          "framekeep=" + key + "; Path=/api/images; HttpOnly; SameSite=Lax",
+        );
+      }
+      return send(list(db, true));
+    }
+    if (!session || Date.now() - session.seen > 8 * 3600000)
+      return send({ error: "Reload to open a new session." }, 403);
+    session.seen = Date.now();
+    const { renderer, assistant } = session;
+    if (req.method === "GET" && action === "callback") {
+      res.setHeader("Referrer-Policy", "no-referrer");
+      try {
+        await assistant.finish(url);
+        res.writeHead(303, { Location: "/#connected" });
+        res.end();
+      } catch {
+        res.writeHead(303, { Location: "/#signin-failed" });
+        res.end();
+      }
+      return;
+    }
+    if (req.method === "GET" && action === "file")
+      return image(source(db, id).bytes);
+    if (
+      req.method !== "POST" ||
+      req.headers.origin !== url.origin ||
+      req.headers["content-type"] !== "application/json"
+    )
+      return send({}, 403);
+    let size = 0;
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) {
+      size += chunk.length;
+      if (size > 12100000)
+        return send(
+          { error: "Mask too detailed. Simplify the selection." },
+          413,
+        );
+      chunks.push(chunk);
+    }
+    const input = JSON.parse(Buffer.concat(chunks).toString());
+    if (action === "generate") return send(await generate(db, input));
+    if (action === "recent")
+      return send({
+        pending: db
+          .prepare(
+            "SELECT request_id FROM job WHERE status='running' AND json_extract(command,'$.kind')='generate'",
+          )
+          .all()
+          .map((row) => row.request_id),
+      });
+    if (action === "connect") {
+      renderer.connect(z.string().max(500).parse(input.key));
+      return send({ connected: !!renderer.key });
+    }
+    if (action === "login")
+      return send({ url: assistant.begin(db, url.origin) });
+    if (action === "logout") {
+      await assistant.disconnect();
+      return send({});
+    }
+    if (action === "assist")
+      return send({
+        prompt: await assistant.assist(
+          z.string().min(1).max(2000).parse(input.prompt),
+          z.string().parse(input.model),
+          input.include === true ? preview(db, id) : undefined,
+        ),
+      });
+    if (action === "status")
+      return send({ connected: !!renderer.key, models: assistant.models });
+    const selections = () =>
+      db
+        .prepare(
+          "SELECT id,label,mask FROM selection WHERE source=? ORDER BY rowid DESC",
+        )
+        .all(id);
+    if (action === "selections") return send(selections());
+    if (action === "pin") {
+      const edit = recipe.parse(input.edit);
+      if (!edit.label.trim() || !edit.mask)
+        throw new Problem("Name your selection first.");
+      db.prepare(
+        "INSERT INTO selection VALUES (?,?,?,?) ON CONFLICT(source,label) DO UPDATE SET mask=excluded.mask",
+      ).run(randomUUID(), id, edit.label.trim(), edit.mask);
+      return send(selections());
+    }
+    if (action === "details") {
+      const row = db
+        .prepare("SELECT draft FROM editor WHERE revision_id=?")
+        .get(id);
+      const jobs = db
+        .prepare(
+          "SELECT id,state FROM submission WHERE source=? AND state IN ('sending','pending')",
+        )
+        .all(id);
+      return send({
+        draft: row?.draft ? JSON.parse(String(row.draft)) : null,
+        recipe: source(db, id).recipe,
+        jobs,
+        selections: selections(),
+      });
+    }
+    if (action === "rename") {
+      const title = z.string().trim().min(1).max(100).parse(input.title);
+      db.prepare("UPDATE revision SET title=? WHERE id=?").run(title, id);
+      return send({});
+    }
+    if (action === "archive") {
+      db.prepare(
+        "INSERT INTO editor(revision_id,archived) VALUES (?,?) ON CONFLICT(revision_id) DO UPDATE SET archived=excluded.archived",
+      ).run(id, Number(z.boolean().parse(input.archived)));
+      return send({});
+    }
+    if (action === "poll")
+      return send(await renderer.poll(db, id, z.uuid().parse(input.job)));
+    const edit = recipe.parse(input.edit);
+    if (action === "draft") {
+      db.prepare(
+        "INSERT INTO editor(revision_id,draft) VALUES (?,?) ON CONFLICT(revision_id) DO UPDATE SET draft=excluded.draft",
+      ).run(id, JSON.stringify(edit));
+      return send({});
+    }
+    if (action === "outbound") {
+      const { original, mask } = await outbound(db, id, edit);
+      return image(input.mask ? mask : original);
+    }
+    if (action === "quote") return send(await renderer.propose(db, id, edit));
+    if (action === "submit")
+      return send(
+        await renderer.propose(db, id, edit, z.uuid().parse(input.approval)),
+      );
+    if (action === "apply") return send(await commitEdit(db, id, edit));
+    if (action === "proof") return image((await render(db, id, edit)).bytes);
+    return send({}, 404);
+  } catch (e) {
+    return send(
+      {
+        error:
+          e instanceof Problem
+            ? e.message
+            : "Could not finish. Check the inputs or connection and review pending jobs.",
+      },
+      400,
+    );
+  }
+}

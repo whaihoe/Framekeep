@@ -1,3 +1,6 @@
+import { Generate } from "./Generate.tsx";
+import { Editor } from "./Editor.tsx";
+import { api, call, type Item } from "./client.ts";
 import React, { useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { ReactFlow, Background, Controls, Position } from "@xyflow/react";
@@ -58,22 +61,31 @@ const edges = revisions.flatMap(({ id, parents }) =>
     style: { stroke: "#a7aaa8", strokeWidth: 2 },
   })),
 );
-type Item = { id: string; title: string; position: { x: number; y: number } };
-const api = "/api/images/";
 const fit = { padding: compact ? 20 : 48, maxZoom: 1.2 };
 
 function Workspace() {
   const [items, setItems] = React.useState<Item[]>([]);
   const [busy, setBusy] = React.useState(import.meta.env.DEV);
-  const [error, setError] = React.useState("");
+  const [error, setError] = React.useState(
+    location.hash === "#signin-failed"
+      ? "ChatGPT sign-in failed or plan access was declined."
+      : location.hash === "#connected"
+        ? "ChatGPT connected. Return to the editor tab."
+        : "",
+  );
   const input = useRef<HTMLInputElement>(null);
   const saves = useRef(Promise.resolve());
-  async function refresh() {
+  const [selected, select] = React.useState("");
+  const [generate, setGenerate] = React.useState(false);
+  const [archive, setArchive] = React.useState(false);
+  const active = items.find((i) => i.id === selected && !i.archived);
+  async function refresh(next?: string) {
     try {
       await saves.current;
-      const response = await fetch(api);
+      const response = await fetch(api + "workspace");
       if (!response.ok) throw Error();
       setItems(await response.json());
+      if (next) select(next);
     } catch {
       setError(
         "Could not read your project. Check the local server and reload.",
@@ -83,10 +95,17 @@ function Workspace() {
     }
   }
   useEffect(() => {
-    if (import.meta.env.DEV) void refresh();
+    if (!import.meta.env.DEV) return;
+    void refresh();
+    const reload = () => {
+      if (!document.querySelector("dialog[open]")) void refresh();
+    };
+    window.addEventListener("focus", reload);
+    return () => window.removeEventListener("focus", reload);
   }, []);
   async function upload(files: File[]) {
     if (!files.length) return;
+    setArchive(false);
     setBusy(true);
     setError("");
     const failed: string[] = [];
@@ -118,7 +137,33 @@ function Workspace() {
     setError(failed.join(" "));
     await refresh();
   }
-  const images = items.map(({ id, title, position }) => ({
+
+  useEffect(() => {
+    const paste = (e: ClipboardEvent) => {
+      if (
+        !busy &&
+        !generate &&
+        !active &&
+        import.meta.env.DEV &&
+        e.clipboardData?.files.length
+      )
+        void upload(Array.from(e.clipboardData.files));
+    };
+    window.addEventListener("paste", paste);
+    return () => window.removeEventListener("paste", paste);
+  }, [busy, active, generate]);
+  const shown = items.filter((i) => i.archived === archive);
+  const links = shown.flatMap((i) =>
+    i.parents
+      .filter((p) => shown.some((n) => n.id === p))
+      .map((p) => ({
+        id: p + "-" + i.id,
+        source: p,
+        target: i.id,
+        style: { stroke: "#809588", strokeWidth: 2 },
+      })),
+  );
+  const images = shown.map(({ id, title, position, waiting }) => ({
     id,
     position,
     ariaLabel: title,
@@ -126,14 +171,63 @@ function Workspace() {
       label: (
         <>
           <img src={api + id} alt="" draggable={false} />
-          <strong>{title}</strong>
+          <button
+            className="nodrag nopan card-edit"
+            onClick={() => {
+              if (archive) {
+                void call("archive", id, { archived: false })
+                  .then(() => {
+                    setArchive(false);
+                    return refresh();
+                  })
+                  .catch(() => setError("Could not restore image."));
+              } else select(id);
+            }}
+          >
+            {archive
+              ? "Restore"
+              : waiting
+                ? "Review AI (" + waiting + ")"
+                : "Edit"}
+          </button>
+          <strong title={title}>{title}</strong>
         </>
       ),
     },
     style: { ...nodes[0].style, width: compact ? 180 : 290 },
   }));
   return (
-    <main>
+    <main
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => {
+        e.preventDefault();
+        if (!busy && !generate && !active && import.meta.env.DEV)
+          void upload(Array.from(e.dataTransfer.files));
+      }}
+    >
+      {generate && (
+        <Generate
+          done={(child) => {
+            setGenerate(false);
+            if (child) {
+              setArchive(false);
+              void refresh(child);
+            }
+          }}
+        />
+      )}{" "}
+      {active && (
+        <Editor
+          key={active.id}
+          item={active}
+          items={items}
+          close={() => {
+            select("");
+            void refresh();
+          }}
+          refresh={refresh}
+        />
+      )}
       <header>
         <h1>Framekeep</h1>
         {import.meta.env.DEV && (
@@ -150,18 +244,38 @@ function Workspace() {
                 void upload(files);
               }}
             />
-            <button disabled={busy} onClick={() => input.current?.click()}>
-              {busy ? "Loading…" : "Import PNG"}
-            </button>
+            <nav>
+              <button
+                className="minor"
+                disabled={busy}
+                onClick={() => setGenerate(true)}
+              >
+                Generate
+              </button>
+              {(archive || items.some((i) => i.archived)) && (
+                <button className="minor" onClick={() => setArchive(!archive)}>
+                  {archive ? "Canvas" : "Archive"}
+                </button>
+              )}
+              <button disabled={busy} onClick={() => input.current?.click()}>
+                {busy ? "Loading…" : "Import PNG"}
+              </button>
+            </nav>
           </>
         )}
         {error && <div role="alert">{error}</div>}
       </header>
       <section>
         <ReactFlow<import("@xyflow/react").Node>
-          key={items.length}
+          key={JSON.stringify([
+            archive,
+            shown.map((i) => [i.id, i.title, i.waiting]),
+          ])}
+          onNodeDoubleClick={(_, node) => {
+            if (items.length && !archive) select(node.id);
+          }}
           defaultNodes={items.length ? images : nodes}
-          defaultEdges={items.length ? [] : edges}
+          defaultEdges={items.length ? links : edges}
           fitView
           fitViewOptions={fit}
           minZoom={0.05}

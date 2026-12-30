@@ -5,11 +5,11 @@ Follow the [interface guide](design.md) at every milestone. Add directories with
 | Milestone | Code location | Demonstration and exit test |
 | --- | --- | --- |
 | Save a real project (implemented locally) | apps/api/src/projects, packages/storage/src | Upload two PNGs, drag them and reload. Verify positions and image bytes survive a restart. Reject corrupt and oversized uploads. |
-| Paint a lock | apps/web/src/editor, packages/pixels/src | Open one image, paint Keep, undo and export. Replace the background with a fixture. Zoom, rotate the source via EXIF and verify zero changed locked channels. |
+| Paint a lock | apps/web/src/Editor.tsx, packages/pixels/src | Open one image, paint Keep, undo and export. Replace the background with a fixture. Zoom, rotate the source via EXIF and verify zero changed locked channels. |
 | Create a branch | apps/api/src/jobs, packages/providers/src | Run a fixture job from the UI and MCP. Show one pending image. Replay the same request and verify exactly one result. Cancel during completion and check for abandoned records. |
-| Connect one model | packages/providers/src/hosted | Preview the exact outbound inputs. Confirm spend, regenerate and compare the protected area. Simulate rate limits, timeouts and a missing key. |
-| Merge two selections | apps/web/src/merge, packages/pixels/src | Select two revisions, resolve overlap visually and inspect both parents after reload. Test empty, full and disjoint masks. |
-| Place an asset | apps/web/src/placement | Place a transparent logo without inference. Reopen and transform it again from the original. Compare the original bytes before and after. |
+| Connect one model | apps/api/src/projects | Preview the exact outbound inputs. Confirm spend, regenerate and compare the protected area. Simulate rate limits, timeouts and a missing key. |
+| Merge two selections | apps/web/src/Editor.tsx, packages/storage/src/render.ts | Select two revisions, resolve overlap visually and inspect both parents after reload. Test empty, full and disjoint masks. |
+| Place an asset | apps/web/src/Editor.tsx | Place a transparent logo without inference. Reopen and transform it again from the original. Compare the original bytes before and after. |
 | Prepare the portfolio | tests/e2e, docs | Record a short walkthrough, publish measured results and describe one failure with its fix. Add ComfyUI only when a local GPU or offline use case justifies it. |
 
 ## Evaluation protocol
@@ -24,4 +24,4 @@ Use self-made or licensed images. Start with clean geometric boundaries, hair, a
 
 ## Demo sequence
 
-Upload two images. Paint a region, regenerate the background, then ask an MCP client to combine the protected subject with the second landscape. Inspect the two incoming edges and toggle the pixel comparison. Finish by placing the original logo. Today, demonstrate import, drag, restart and read-only inspection. Use the separate fixture to explain the proposed merge.
+Import two PNGs. Paint and name a selection, save a merge and compare its parents. Reuse the recipe to change the second image. Place a transparent asset and inspect the exported PNG. The optional MCP editing mode can repeat a local operation. Use synthetic images to review the mask before trying a hosted edit. Live provider acceptance, cancellation and cross-device performance remain open checks.

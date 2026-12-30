@@ -105,3 +105,72 @@ test("project mode reads new imports and position changes without exposing the o
     ).isError,
   );
 });
+
+test("opt-in MCP edits resolve named masks, retain both parents and deduplicate retries", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "framekeep-edit-"));
+  const file = join(dir, "test.sqlite");
+  const db = openProject(file);
+  const client = new Client({ name: "editing-test", version: "1" });
+  t.after(async () => {
+    await client.close();
+    db.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const png = async (background: string) =>
+    sharp({ create: { width: 10, height: 10, channels: 4, background } })
+      .png()
+      .toBuffer();
+  const source = await addImage(db, "one", await png("red"));
+  const other = await addImage(db, "two", await png("blue"));
+  const selection = crypto.randomUUID();
+  const mask = await sharp({
+    create: { width: 5, height: 10, channels: 4, background: "white" },
+  })
+    .extend({ right: 5, background: "#00000000" })
+    .png()
+    .toBuffer();
+  db.prepare("INSERT INTO selection VALUES(?,?,?,?)").run(
+    selection,
+    source,
+    "Cap",
+    mask.toString("base64"),
+  );
+  await client.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: [
+        "--import",
+        "tsx",
+        "apps/mcp/src/main.ts",
+        "--project",
+        "--local-edits",
+      ],
+      env: { FRAMEKEEP_PROJECT_FILE: file },
+    }),
+  );
+  const names = await client.callTool({ name: "list_selections" });
+  assert.deepEqual(names.structuredContent, {
+    selections: [{ id: selection, source, label: "Cap" }],
+  });
+  const args = {
+    request: crypto.randomUUID(),
+    source,
+    other,
+    mode: "merge",
+    selection,
+  };
+  const create = async () =>
+    client.callTool({ name: "create_local_branch", arguments: args });
+  const initial = await create();
+  assert.ok(!initial.isError, JSON.stringify(initial.content));
+  assert.deepEqual(
+    (await create()).structuredContent,
+    initial.structuredContent,
+  );
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM revision").get()!.n, 3);
+  const mismatch = await client.callTool({
+    name: "create_local_branch",
+    arguments: { ...args, mode: "place" },
+  });
+  assert.ok(mismatch.isError);
+});

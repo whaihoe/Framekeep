@@ -6,7 +6,7 @@ Take the sky from one image and the mountains from another. Keep both originals,
 
 **Local workspace** · Import one or more PNGs, arrange them and reopen the project after a restart. The first successful import replaces the synthetic example on screen. The original files and canvas positions stay on this device. No model or account is required.
 
-**Demo** · An empty workspace and the static build show a reproducible two-parent merge. Dragging the demo images is temporary. Painting masks, merging your own uploads, generation and asset placement are planned.
+**Demo** · An empty workspace and the static build show a reproducible two-parent merge. Dragging the demo images is temporary. Use the local development server for editing and AI connections.
 
 ## Run locally
 
@@ -19,9 +19,31 @@ npm run dev
 
 Open the 127.0.0.1 address printed by Vite. Use **Import PNG** to choose still PNGs up to 12 MiB and 16 million pixels each. Drag a card, release it and refresh to check the saved layout. The local API runs with the development server. Serve the app on loopback only.
 
-One project lives in the ignored `.data/project.sqlite` file. Stop the server and MCP before copying it for backup. To use a separate project, set `FRAMEKEEP_PROJECT_FILE` to the same absolute SQLite filename in both processes. There is no in-app removal or project switcher yet.
+One project lives in the ignored `.data/project.sqlite` file. Stop the server and MCP before copying it for backup. To use a separate project, set `FRAMEKEEP_PROJECT_FILE` to the same absolute SQLite filename in both processes. Archive is reversible. There is no permanent deletion or project switcher yet.
 
 Run `npm run check` to check formatting and types, run the tests and build the web app. See [Contributing](CONTRIBUTING.md) for the development workflow.
+
+## Make an edit
+
+1. Import, drop or paste two still PNGs. Open **Edit** on the image with the area you want to preserve. Rename it at the top of the editor.
+2. Paint with **Keep**, hold Alt to erase or use **Select** to grow a connected region of similar colours. Change the tolerance if it crosses an edge. Use brackets to resize the brush and Ctrl/Cmd+Z to undo. The draft saves locally. Save a named selection to reuse it after other edits.
+3. In **Merge**, choose a second image. It fills the frame with a centred crop. For matching dimensions you can also reuse a named selection from the second image. Choose the winning image if selections overlap.
+4. In **Place**, drag the asset and adjust scale and rotation. The live position is a guide. Paint any areas that should cover the asset and use **Preview** to see the rendered overlap.
+5. Choose **Save branch**. Compare either parent, hold the original button or reuse the saved recipe to try another version. Archive hides a revision without deleting it or its descendants. Restore it from the archive on the canvas.
+
+Download the saved revision for the full-size PNG. The protected count is checked against the oriented 8-bit sRGB editing grid, including alpha, after decoding the result. Resized presets add transparent padding and do not carry the exact-pixel guarantee. The original upload stays unchanged. A preview does not replace a saved revision.
+
+## Optional AI connections
+
+Local editing needs no account. Use only a trusted local machine. The server keeps ChatGPT tokens and the Ideogram key in memory for the browser session. Restarting the service clears connections. Project data, including prompts, masks and recipes, is stored in the local SQLite file. Keep backups private.
+
+| Action | What leaves the device | Billing |
+| --- | --- | --- |
+| **Generate** on the canvas | A prompt sent through Comfy Router to Nano Banana 2 for a square image. The workspace key authenticates that request. | Confirm one paid request using [Comfy credits](https://docs.comfy.org/development/comfy-router/api). Check pricing and any unresolved requests first. |
+| **AI edit → ChatGPT assistant** | Sign in through the browser. Send the instruction and optionally one small preview. Review the proposed wording before using it. | [Eligible ChatGPT plan](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations) usage for assistance only. No image generation on this connection. |
+| **AI edit → Ideogram** | View the input and mask locally first. Even the quote sends the full normalized source, mask and prompt. A protected region is still shared. | Use an [Ideogram workspace key](https://docs.ideogram.ai/plans-and-billing/ideogram-api). Review the quote and confirm the paid edit separately. Purchased credits may be used. |
+
+Use **Check render** in AI edit to retrieve a submitted result. Return to the same source after a reload and reconnect the same workspace if necessary. After an uncertain submission, check the provider's dashboard before trying again. Closing an editor does not cancel a remote job. Provider paths have automated tests with simulated responses. Confirm account eligibility and current model availability before relying on them.
 
 ## Connect a local MCP client
 
@@ -40,14 +62,16 @@ For clients that support `mcpServers`, replace the example absolute path with yo
 
 Try “List the revisions, then show me the merged image and identify both parents.” The server exposes `get_canvas_tree` and `preview_revision`. Both are read-only. By default the client sees only the example.
 
-To inspect imports, start the web app first, then append `"--project"` after the main.ts path in the client args and restart the client. Only enable this for a trusted client. It can read all imported names, IDs, saved positions and PNG previews up to 640 pixels on the longest side. It may send those results to its model. Ask it to list the tree again after a move. The tools cannot read original file bytes or edit the project.
+To inspect imports, start the web app first, then append `"--project"` after the main.ts path in the client args and restart the client. Only enable this for a trusted client. It can read all imported names, IDs, saved positions and PNG previews up to 640 pixels on the longest side. It may send those results to its model. Ask it to list the tree again after a move. This includes archived items. Project mode alone cannot retrieve original file bytes or edit the project.
+
+To allow local editing, add both `"--project"` and `"--local-edits"`. This grants the client access to selection names and IDs through `list_selections` and permission to create branches through `create_local_branch`. For example, ask it to merge a saved label selection from one image with a second source. Reuse the same request UUID when retrying. The tools cannot make paid requests. Refocus or reload the canvas to see the result.
 
 ## Project map
 
 | Directory | Responsibility |
 | --- | --- |
 | [apps/web](apps/web/src) | React Flow canvas, image display and input |
-| [apps/api](apps/api/src/projects) | Loopback import, preview and position routes |
+| [apps/api](apps/api/src/projects) | Loopback editor routes, assistant and renderer adapters |
 | [apps/mcp](apps/mcp/src) | Tool schemas, stdio and PNG responses |
 | [packages/workspace](packages/workspace/src) | Revision validation and example project |
 | [packages/pixels](packages/pixels/src) | Browser-compatible RGBA and mask operations |

@@ -6,6 +6,7 @@ export default defineConfig({
   server: {
     host: "127.0.0.1",
     cors: false,
+    headers: { "X-Frame-Options": "DENY", "Referrer-Policy": "same-origin" },
     fs: {
       allow: [
         ".",

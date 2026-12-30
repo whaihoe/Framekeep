@@ -4,7 +4,7 @@ The strongest portfolio demonstration is a new background with a verifiably unch
 
 ## Architecture
 
-The [web app](../apps/web/src/main.tsx) sends imports and position updates to a [loopback API](../apps/api/src/projects/http.ts) mounted by Vite. The [storage module](../packages/storage/src/project.ts) keeps original bytes, thumbnails and positions together so one SQLite transaction can commit an import. Decoding happens before the transaction. The [stdio server](../apps/mcp/src/main.ts) defaults to the [fixture](../packages/workspace/src/example.ts). In project mode it opens a read-only connection and queries on each tool call. Imported revisions are roots. Previews are for inspection only.
+The [web app](../apps/web/src/main.tsx) sends imports and position updates to a [loopback API](../apps/api/src/projects/http.ts) mounted by Vite. The [storage module](../packages/storage/src/project.ts) keeps original bytes, thumbnails and positions together so one SQLite transaction can commit an import. Decoding happens before the transaction. The [stdio server](../apps/mcp/src/main.ts) defaults to the [fixture](../packages/workspace/src/example.ts). Project mode defaults to read-only. With explicit local editing permission the MCP client can reuse saved masks and the same verified compositor as the browser. Imported revisions and new prompt-only generations are roots. Previews are for inspection only.
 
 The following diagram shows the proposed next stages, including separate file storage and a worker for generated outputs.
 
@@ -98,4 +98,4 @@ For ComfyUI, version the exported workflow with checkpoint identifiers, patch on
 | place_uploaded_asset | request ID, base, asset ID, transform | revision ID |
 | get_job / cancel_job | job ID | current state and optional revision ID |
 
-Only the two read tools described in the [README](../README.md) are currently exposed. No provider credentials or paid calls were used in the prototype.
+See the [README](../README.md) for the current tool permissions and experimental provider connections. Automated tests simulate hosted calls without real credentials or charges.

@@ -13,43 +13,47 @@ export function openProject(file = projectFile, readOnly = false) {
   if (!readOnly) mkdirSync(dirname(file), { recursive: true });
   const db = new DatabaseSync(file, { readOnly });
   db.exec("PRAGMA foreign_keys=ON; PRAGMA busy_timeout=3000");
-  const version = db.prepare("PRAGMA user_version").get()!.user_version;
-  if (!readOnly && version === 0)
-    db.exec(
-      readFileSync(
-        new URL("../migrations/001-workspace.sql", import.meta.url),
-        "utf8",
-      ),
-    );
-  if (!readOnly && (version === 0 || version === 1))
-    db.exec(
-      readFileSync(
-        new URL("../migrations/002-images.sql", import.meta.url),
-        "utf8",
-      ),
-    );
-  if (db.prepare("PRAGMA user_version").get()!.user_version !== 2) {
+  const migrations = [
+    "001-workspace.sql",
+    "002-images.sql",
+    "003-editor.sql",
+    "004-selections.sql",
+  ];
+  const version = () =>
+    Number(db.prepare("PRAGMA user_version").get()!.user_version);
+  if (!readOnly) {
+    for (const file of migrations.slice(version())) {
+      db.exec(
+        readFileSync(new URL("../migrations/" + file, import.meta.url), "utf8"),
+      );
+    }
+  }
+  if (version() !== migrations.length) {
     db.close();
     throw Error("Unsupported project version");
   }
   return db;
 }
-export function list(db: DatabaseSync) {
+export function list(db: DatabaseSync, editor = false) {
   return db
     .prepare(
-      "SELECT r.id,title,x,y FROM revision r JOIN position p ON r.seq=p.revision_seq ORDER BY r.seq",
+      "SELECT r.id,title,x,y,coalesce(e.archived,0) archived, (SELECT count(*) FROM submission WHERE source=r.id AND state IN ('pending','sending')) waiting, (SELECT json_group_array(a.id ORDER BY link.slot) FROM parent link JOIN revision a ON link.parent_seq=a.seq WHERE link.child_seq=r.seq) parents FROM revision r JOIN position p ON r.seq=p.revision_seq LEFT JOIN editor e ON e.revision_id=r.id ORDER BY r.seq",
     )
     .all()
-    .map(({ id, title, x, y }) => ({
+    .map(({ id, title, x, y, parents, archived, waiting }) => ({
       id,
       title,
       position: { x, y },
-      parents: [],
+      parents: JSON.parse(String(parents)),
+      ...(editor ? { archived: !!archived, waiting } : {}),
     }));
 }
 export function preview(db: DatabaseSync, id: string) {
-  return db.prepare("SELECT thumbnail FROM image_data WHERE asset_id=?").get(id)
-    ?.thumbnail as Uint8Array | undefined;
+  return db
+    .prepare(
+      "SELECT thumbnail FROM image_data JOIN revision ON asset_id=image_id WHERE revision.id=?",
+    )
+    .get(id)?.thumbnail as Uint8Array | undefined;
 }
 export function move(db: DatabaseSync, id: string, x: number, y: number) {
   return (
@@ -66,6 +70,18 @@ export async function addImage(db: DatabaseSync, title: string, bytes: Buffer) {
   const decoded = await decodePng(bytes).catch(() => {
     throw new InvalidImage();
   });
+  return insertRevision(db, title, bytes, decoded, { kind: "import" }, []);
+}
+export function insertRevision(
+  db: DatabaseSync,
+  title: string,
+  bytes: Buffer,
+  decoded: { width: number; height: number; thumbnail: Buffer },
+  recipe: object,
+  parents: string[],
+  request?: string,
+  generation?: string,
+) {
   const id = randomUUID();
   db.exec("BEGIN IMMEDIATE");
   try {
@@ -81,13 +97,49 @@ export async function addImage(db: DatabaseSync, title: string, bytes: Buffer) {
     );
     const { lastInsertRowid: seq } = db
       .prepare(
-        'INSERT INTO revision(id,title,image_id,recipe) VALUES (?,?,?,\'{"kind":"import"}\')',
+        "INSERT INTO revision(id,title,image_id,recipe) VALUES (?,?,?,?)",
       )
-      .run(id, title, id);
+      .run(id, title, id, JSON.stringify(recipe));
+    for (const [slot, parent] of parents.entries())
+      db.prepare(
+        "INSERT INTO parent VALUES (?,(SELECT seq FROM revision WHERE id=?),?)",
+      ).run(seq, parent, slot);
+    if (
+      request &&
+      !db
+        .prepare(
+          "UPDATE submission SET state='complete',result=? WHERE id=? AND state='pending'",
+        )
+        .run(id, request).changes
+    )
+      throw Error("Already processed");
+    if (
+      generation &&
+      !db
+        .prepare(
+          "UPDATE job SET status='succeeded',result_seq=? WHERE request_id=? AND status='running'",
+        )
+        .run(seq, generation).changes
+    )
+      throw Error("Already processed");
     const x = db
       .prepare("SELECT coalesce(max(x)+330,0) AS x FROM position")
       .get()!.x;
-    db.prepare("INSERT INTO position VALUES (?,?,0)").run(seq, x);
+    if (parents.length) {
+      const origin = db
+        .prepare(
+          "SELECT x,y FROM position JOIN revision ON revision.seq=revision_seq WHERE revision.id=?",
+        )
+        .get(parents[0])!;
+      const y = db
+        .prepare("SELECT max(y) AS bottom FROM position WHERE abs(x-?)<310")
+        .get(origin.x)!.bottom;
+      db.prepare("INSERT INTO position VALUES (?,?,?)").run(
+        seq,
+        origin.x,
+        Number(y) + 320,
+      );
+    } else db.prepare("INSERT INTO position VALUES (?,?,0)").run(seq, x);
     db.exec("COMMIT");
     return id;
   } catch (error) {
