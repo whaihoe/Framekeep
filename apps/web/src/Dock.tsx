@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Panel, useReactFlow, useViewport } from "@xyflow/react";
+import { Panel, useNodes, useReactFlow, useViewport } from "@xyflow/react";
 import { Icon } from "./Icon.tsx";
 export function useHand(enabled: boolean) {
   const [hand, setHand] = useState(false);
@@ -49,6 +49,7 @@ export function useHand(enabled: boolean) {
   return { hand: hand || space, setHand };
 }
 export function Dock({
+  combine,
   hand,
   setHand,
   padding,
@@ -56,8 +57,10 @@ export function Dock({
   hand: boolean;
   setHand: (value: boolean) => void;
   padding: number;
+  combine?: (a: string, b: string) => void;
 }) {
   const { zoom } = useViewport();
+  const picked = useNodes().filter((n) => n.selected);
   const flow = useReactFlow();
   return (
     <Panel
@@ -82,6 +85,14 @@ export function Dock({
       >
         <Icon name="hand" />
       </button>
+      {combine && picked.length === 2 && !hand && (
+        <button
+          className="combine"
+          onClick={() => combine(picked[0].id, picked[1].id)}
+        >
+          Combine
+        </button>
+      )}
       <i />
       <button
         title="Zoom out"

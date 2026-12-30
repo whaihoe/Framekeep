@@ -484,3 +484,35 @@ dialog[open]:not(:has(:focus-visible)) {
   background: #0e96681a;
   border: 1px solid #18785e;
 }
+
+.react-flow.selecting .react-flow__handle.connectable {
+  width: 16px;
+  height: 16px;
+  cursor: crosshair;
+  box-shadow: 0 0 0 1px #1746363d;
+  background: #1c7857;
+}
+.react-flow .react-flow__handle.connectable:before {
+  content: "";
+  position: absolute;
+  inset: -9px;
+  border-radius: 50%;
+}
+.react-flow .react-flow__handle.connectable.valid {
+  background: #00c783;
+  box-shadow: 0 0 0 7px #0d91633d;
+}
+.dock .combine {
+  padding: 0 10px;
+  font-size: 14px;
+  background: #e0f6eb;
+}
+@media (max-width: 420px) {
+  .dock .combine {
+    position: absolute;
+    bottom: 60px;
+    left: 50%;
+    translate: -50%;
+    border: 1px solid #aad2bd;
+  }
+}

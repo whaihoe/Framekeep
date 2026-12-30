@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { api, call, Conflict, type Edit } from "./client.ts";
 
 type Status = "Saved" | "Saving…" | "Save failed" | "Conflict";
-export function useDraft(id: string) {
+export function useDraft(id: string, backup = false) {
+  const preserve = useRef(backup);
   const [status, setStatus] = useState<Status>("Saved");
   const [error, setError] = useState("");
   const version = useRef(0);
@@ -31,7 +32,9 @@ export function useDraft(id: string) {
         const result = await call("draft", id, {
           edit,
           version: version.current,
+          reuse: preserve.current,
         });
+        preserve.current = false;
         version.current = result.version;
         if (current.current === edit) {
           dirty.current = false;

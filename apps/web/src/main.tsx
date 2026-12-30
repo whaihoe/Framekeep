@@ -103,6 +103,12 @@ function Workspace() {
   }, [arrival]);
 
   const [reload, setReload] = React.useState(0);
+  const [pair, setPair] = React.useState<{ source: string; target: string }>();
+  function combine(source: string, target: string) {
+    if (source === target || archive || !items.length) return;
+    setPair({ source, target });
+    select(source);
+  }
   const [selected, select] = React.useState("");
   const [generate, setGenerate] = React.useState(false);
   const [gallery, setGallery] = React.useState(false);
@@ -136,7 +142,10 @@ function Workspace() {
       setItems((prev) =>
         JSON.stringify(prev) === JSON.stringify(list) ? prev : list,
       );
-      if (next) select(next);
+      if (next) {
+        setPair(undefined);
+        select(next);
+      }
     } catch {
       setError(
         "Could not read your project. Check the local server and reload.",
@@ -284,11 +293,13 @@ function Workspace() {
       )}{" "}
       {active && (
         <Editor
+          partner={pair?.source === active.id ? pair.target : undefined}
           key={active.id + reload}
           reload={() => setReload((v) => v + 1)}
           item={active}
           items={items}
           close={() => {
+            setPair(undefined);
             select("");
             void refresh();
           }}
@@ -427,7 +438,11 @@ function Workspace() {
             }}
             fitViewOptions={fit}
             minZoom={0.05}
-            nodesConnectable={false}
+            nodesConnectable={!!items.length && !archive && !hand}
+            onConnect={({ source, target }) => combine(source, target)}
+            isValidConnection={(edge) => edge.source !== edge.target}
+            connectionRadius={36}
+            connectionLineStyle={{ stroke: "#13855f", strokeWidth: 3 }}
             deleteKeyCode={null}
             onNodesChange={(changes) => {
               if (!items.length) return;
@@ -463,7 +478,12 @@ function Workspace() {
             }}
           >
             <Background color="#c9ceca" gap={21} size={1.25} />
-            <Dock hand={hand} setHand={setHand} padding={fit.padding} />
+            <Dock
+              combine={items.length && !archive ? combine : undefined}
+              hand={hand}
+              setHand={setHand}
+              padding={fit.padding}
+            />
           </ReactFlow>
         )}
       </section>

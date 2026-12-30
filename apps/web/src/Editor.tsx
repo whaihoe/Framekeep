@@ -17,13 +17,21 @@ import { Connections } from "./Connections.tsx";
 import "./editor.css";
 
 type Props = {
+  partner?: string;
   item: Item;
   items: Item[];
   close: () => void;
   reload: () => void;
   refresh: (selected?: string) => Promise<void>;
 };
-export function Editor({ item, items, close, refresh, reload }: Props) {
+export function Editor({
+  partner,
+  item,
+  items,
+  close,
+  refresh,
+  reload,
+}: Props) {
   const { id, title } = item;
   const others = items.filter((i) => i.id !== id && !i.archived);
   const [name, setName] = useState(title);
@@ -52,7 +60,7 @@ export function Editor({ item, items, close, refresh, reload }: Props) {
   const [proof, setProof] = useState("");
   const [compare, setCompare] = useState("");
   const [original, setOriginal] = useState(false);
-  const draft = useDraft(id);
+  const draft = useDraft(id, !!partner);
   const [checkpoints, setCheckpoints] = useState<
     { id: string; name: string; created: number }[]
   >([]);
@@ -137,6 +145,17 @@ export function Editor({ item, items, close, refresh, reload }: Props) {
         });
       if (state.jobs.length && !state.draft)
         setEdit((prev) => ({ ...prev, mode: "ai" }));
+      if (partner) {
+        setTool("Keep");
+        setEdit((prev) => ({
+          ...prev,
+          mode: "merge",
+          other: partner,
+          second: undefined,
+          secondName: undefined,
+          priority: undefined,
+        }));
+      }
       draft.version.current = state.version;
       setCheckpoints(state.checkpoints);
       setDetails(state);
@@ -572,6 +591,15 @@ export function Editor({ item, items, close, refresh, reload }: Props) {
           </div>
         </div>
         <aside aria-label="Edit settings" inert={busy || !ready}>
+          {partner && (
+            <div className="codex-box">
+              <b>Combine images</b>
+              <p>
+                Paint what to keep from this image, or use Place to overlay the
+                second. Save branch creates a child.
+              </p>
+            </div>
+          )}
           <details className="checkpoints">
             <summary>
               Checkpoints
