@@ -42,3 +42,23 @@ test("named projects reopen independently and reject invalid IDs", (t) => {
     again.close();
   }
 });
+
+test("Repair an early schema 5 project without resetting existing settings", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "early-framekeep-")),
+    file = join(dir, "early.sqlite");
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  let db = openProject(file);
+  db.exec("DROP TABLE settings;PRAGMA user_version=5");
+  db.close();
+  db = openProject(file);
+  db.exec(
+    "INSERT INTO settings VALUES ('test','preserved');PRAGMA user_version=5",
+  );
+  db.close();
+  db = openProject(file);
+  assert.equal(
+    db.prepare("SELECT value FROM settings WHERE name='test'").get()?.value,
+    "preserved",
+  );
+  db.close();
+});

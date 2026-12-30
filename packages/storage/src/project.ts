@@ -19,6 +19,7 @@ export function openProject(file = projectFile, readOnly = false) {
     "003-editor.sql",
     "004-selections.sql",
     "005-drafts.sql",
+    "006-settings.sql",
   ];
   const version = () =>
     Number(db.prepare("PRAGMA user_version").get()!.user_version);
@@ -29,7 +30,15 @@ export function openProject(file = projectFile, readOnly = false) {
       );
     }
   }
-  if (version() !== migrations.length) {
+  const compatible =
+    readOnly &&
+    version() === 5 &&
+    db
+      .prepare(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='settings'",
+      )
+      .get();
+  if (version() !== migrations.length && !compatible) {
     db.close();
     throw Error("Unsupported project version");
   }

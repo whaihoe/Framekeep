@@ -84,6 +84,7 @@ function Workspace() {
   const fit = { padding: compact ? 20 : 78, maxZoom: 1.2 };
   const [items, setItems] = React.useState<Item[]>([]);
   const [busy, setBusy] = React.useState(import.meta.env.DEV);
+  const [unavailable, setUnavailable] = React.useState(false);
   const [error, setError] = React.useState(
     location.hash === "#signin-failed"
       ? "ChatGPT sign-in failed or plan access was declined."
@@ -127,10 +128,15 @@ function Workspace() {
           "workspace" +
           (poll ? "?after=" + encodeURIComponent(last.current) : ""),
       );
-      if (response.status === 204) return;
+      if (current !== revision.current) return;
+      if (response.status === 204) {
+        setUnavailable(false);
+        return;
+      }
       if (!response.ok) throw Error();
       const list: Item[] = await response.json();
       if (current !== revision.current) return;
+      setUnavailable(false);
       const latest = list.at(-1);
       if (
         background &&
@@ -148,9 +154,7 @@ function Workspace() {
         select(next);
       }
     } catch {
-      setError(
-        "Could not read your project. Check the local server and reload.",
-      );
+      if (current === revision.current) setUnavailable(true);
     } finally {
       if (background) polling.current = false;
       else setBusy(false);
@@ -375,6 +379,12 @@ function Workspace() {
             </nav>
           </>
         )}
+        {unavailable && (
+          <div role="alert">
+            Folder unavailable.{" "}
+            <button onClick={() => void refresh()}>Retry</button>
+          </div>
+        )}
         {error && <div role="alert">{error}</div>}
       </header>
       <section>
@@ -402,12 +412,16 @@ function Workspace() {
                 : shown.length === 1
                   ? "1 image"
                   : shown.length + " images"
-              : workspace === "default"
+              : !import.meta.env.DEV
                 ? "Example"
                 : "Empty canvas"}
           </span>
         </div>
-        {!shown.length && (items.length > 0 || workspace !== "default") ? (
+        {import.meta.env.DEV && !shown.length && (unavailable || busy) ? (
+          <div className="empty">
+            <h2>{busy ? "Loading…" : "Could not open this folder"}</h2>
+          </div>
+        ) : !shown.length && import.meta.env.DEV ? (
           <div className="empty">
             <h2>{archive ? "Archive is empty" : "Start a new canvas"}</h2>
             {!archive && <p>Drop a PNG here or generate your first image.</p>}

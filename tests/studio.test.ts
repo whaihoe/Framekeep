@@ -306,7 +306,7 @@ test("upgrade from an imported version 2 project preserves the original and enab
     id,
     "{}",
   );
-  assert.equal(db.prepare("PRAGMA user_version").get()!.user_version, 5);
+  assert.equal(db.prepare("PRAGMA user_version").get()!.user_version, 6);
 });
 test("oriented PNG locks apply on the displayed grid", async (t) => {
   const { db, b, edit } = await fixture();
