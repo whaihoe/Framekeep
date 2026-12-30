@@ -8,6 +8,7 @@ import { z } from "zod";
 import {
   maxBytes,
   decodePng,
+  existingImage,
   insertRevision,
 } from "../../../packages/storage/src/project.ts";
 import {
@@ -116,7 +117,7 @@ export function registerCodex(
     "publish_codex_image",
     {
       description:
-        "For size mismatch reuse the same PNG and request with alignment register, fill or cover. Use preview true to inspect before publishing with identical options. Add a Codex generated PNG to this local canvas. Supply its path relative to generated_images or absolute within it. Pass the exact request from Framekeep when given. Omit request only for a new standalone image.",
+        "For size mismatch reuse the same PNG and request with alignment register, fill or cover. Use preview true to inspect before publishing with identical options. Add a Codex generated PNG to this local canvas. Supply its path relative to generated_images or absolute within it. Pass the exact request from Framekeep when given. Omit request only for a standalone image. Identical current PNGs are reused.",
       inputSchema: {
         workspace: workspaceId,
         alignment: recipe.shape.alignment,
@@ -169,16 +170,19 @@ export function registerCodex(
             image(bytes),
           ],
         };
-      const child = insertRevision(
-        db,
-        title,
-        bytes,
-        decoded,
-        { kind: "codex", count, prompt: job?.prompt, edit: job?.edit },
-        job?.parent ? [job.parent] : [],
-        undefined,
-        request,
-      );
+      const existing = request ? undefined : existingImage(db, bytes);
+      const child =
+        existing ??
+        insertRevision(
+          db,
+          title,
+          bytes,
+          decoded,
+          { kind: "codex", count, prompt: job?.prompt, edit: job?.edit },
+          job?.parent ? [job.parent] : [],
+          undefined,
+          request,
+        );
       return { content: [message({ child })] };
     },
   );

@@ -66,6 +66,13 @@ export function move(db: DatabaseSync, id: string, x: number, y: number) {
       .run(x, y, id).changes === 1
   );
 }
+export function existingImage(db: DatabaseSync, bytes: Buffer) {
+  return db
+    .prepare(
+      "SELECT r.id FROM revision r JOIN image_data ON asset_id=image_id LEFT JOIN editor ON revision_id=r.id WHERE original=? AND coalesce(archived,0)=0 AND NOT EXISTS(SELECT 1 FROM settings WHERE name='next:'||r.id OR (name='decision:'||r.id AND CASE WHEN json_valid(value) THEN json_extract(value,'$.state') END='rejected')) ORDER BY r.seq DESC LIMIT 1",
+    )
+    .get(bytes)?.id;
+}
 export class InvalidImage extends Error {}
 export async function addImage(db: DatabaseSync, title: string, bytes: Buffer) {
   if (!bytes.length || bytes.length > maxBytes) throw new InvalidImage();

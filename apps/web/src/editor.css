@@ -407,3 +407,27 @@ header nav {
   color: #753b14;
   flex: 1;
 }
+
+.studio aside details > summary,
+.projects summary {
+  cursor: pointer;
+  font-weight: 550;
+  padding: 6px 0;
+}
+.studio aside details[open] > summary {
+  color: #087556;
+}
+.studio aside details[open] > :not(summary) {
+  margin-top: 8px;
+}
+.studio aside details:not(.checkpoints) > button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.projects details {
+  overflow-wrap: anywhere;
+}
+.projects details > div {
+  padding: 10px 0;
+  border-top: 1px solid #dbe2db;
+}

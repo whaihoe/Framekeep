@@ -3,6 +3,7 @@ import { chromium } from "playwright-core";
 import { z } from "zod";
 import {
   openProject,
+  existingImage,
   addImage,
 } from "../../../packages/storage/src/project.ts";
 
@@ -61,13 +62,8 @@ try {
   const catalog = library(openProject());
   const db = catalog.get(workspace);
   try {
-    const existing = db
-      .prepare(
-        "SELECT id FROM revision JOIN image_data ON asset_id=image_id LEFT JOIN editor ON revision_id=id WHERE original=? AND coalesce(archived,0)=0 AND NOT EXISTS(SELECT 1 FROM settings WHERE name='next:'||id) LIMIT 1",
-      )
-      .get(bytes);
     const id =
-      existing?.id ??
+      existingImage(db, bytes) ??
       (await addImage(
         db,
         url.hostname + " · " + width + " × " + height,

@@ -101,14 +101,21 @@ export function Editor({
     { id: string; mask: string; label: string }[]
   >([]);
   useEffect(() => {
+    let frame = 0;
     const observer = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
-      setSizeLimit(
-        Math.min(width, (height * dimensions.w) / (dimensions.h || 1)),
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() =>
+        setSizeLimit(
+          Math.min(width, (height * dimensions.w) / (dimensions.h || 1)),
+        ),
       );
     });
     observer.observe(viewport.current!);
-    return () => observer.disconnect();
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
   }, [dimensions]);
   useEffect(() => {
     let current = true;
@@ -722,7 +729,7 @@ export function Editor({
                       }
                     >
                       {other === prior?.id
-                        ? "Previous version"
+                        ? "Changes from previous version"
                         : (items.find((i) => i.id === other)?.title ??
                           "Source")}
                     </button>

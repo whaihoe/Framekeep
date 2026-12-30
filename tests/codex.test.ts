@@ -149,4 +149,13 @@ test("Codex publication stays in the output folder and applies a frozen selectio
   args.screen.fit = "cover";
   assert.ok((await place()).isError);
   assert.equal(list(db).length, 3);
+  const standalone = () =>
+    client.callTool({
+      name: "publish_codex_image",
+      arguments: { file: "wrong.png", title: "Reuse" },
+    });
+  const added = await standalone();
+  assert.ok(!added.isError);
+  assert.deepEqual(await standalone(), added);
+  assert.equal(list(db).length, 4);
 });
