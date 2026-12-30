@@ -11,6 +11,7 @@ import {
   insertRevision,
 } from "../../../packages/storage/src/project.ts";
 import {
+  recipe,
   source,
   outbound,
   render,
@@ -51,9 +52,11 @@ function generated(file: string) {
 function lookup(db: DatabaseSync, request: string) {
   const job = db
     .prepare(
-      "SELECT command, revision.id AS child FROM job LEFT JOIN revision ON result_seq=seq WHERE request_id=?",
+      "SELECT status,command, revision.id AS child FROM job LEFT JOIN revision ON result_seq=seq WHERE request_id=?",
     )
     .get(request);
+  if (job?.status === "cancelled")
+    throw Error("Request cancelled. Do not regenerate.");
   if (!job) throw Error("Unknown Framekeep request.");
   const data = JSON.parse(String(job.command));
   if (data.kind !== "codex") throw Error("Wrong request type.");
@@ -113,16 +116,27 @@ export function registerCodex(
     "publish_codex_image",
     {
       description:
-        "Add a Codex generated PNG to this local canvas. Supply its path relative to generated_images or absolute within it. Pass the exact request from Framekeep when given. Omit request only for a new standalone image.",
+        "For size mismatch reuse the same PNG and request with alignment register, fill or cover. Use preview true to inspect before publishing with identical options. Add a Codex generated PNG to this local canvas. Supply its path relative to generated_images or absolute within it. Pass the exact request from Framekeep when given. Omit request only for a new standalone image.",
       inputSchema: {
         workspace: workspaceId,
+        alignment: recipe.shape.alignment,
+        feather: recipe.shape.feather,
+        preview: z.boolean().optional(),
         file: z.string().min(1).max(2048),
         title: z.string().trim().min(1).max(100),
         request: z.uuid().optional(),
       },
       annotations: { destructiveHint: false },
     },
-    async ({ file, title, request, workspace }) => {
+    async ({
+      alignment,
+      feather,
+      preview,
+      file,
+      title,
+      request,
+      workspace,
+    }) => {
       const db = get(workspace);
       const job = request ? lookup(db, request) : undefined;
       if (job?.child) return { content: [message({ child: job.child })] };
@@ -130,11 +144,31 @@ export function registerCodex(
       let count: number | undefined;
       let decoded = await decodePng(bytes);
       if (job?.edit) {
-        const result = await render(db, job.parent, job.edit, bytes);
+        job.edit = {
+          ...job.edit,
+          alignment: alignment ?? job.edit.alignment,
+          feather: feather ?? job.edit.feather,
+        };
+        const result = await render(db, job.parent, job.edit, bytes).catch(
+          (error) => {
+            if (!preview)
+              db.prepare(
+                "UPDATE job SET status='failed' WHERE request_id=? AND status='queued'",
+              ).run(request!);
+            throw error;
+          },
+        );
         count = result.count;
         bytes = result.bytes;
         decoded = await decodePng(bytes);
       }
+      if (preview)
+        return {
+          content: [
+            message({ count, width: decoded.width, height: decoded.height }),
+            image(bytes),
+          ],
+        };
       const child = insertRevision(
         db,
         title,

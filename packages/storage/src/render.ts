@@ -1,3 +1,4 @@
+import { register, feather } from "./align.ts";
 import { Problem } from "./problem.ts";
 import { projectScreen } from "./projectScreen.ts";
 import type { DatabaseSync } from "node:sqlite";
@@ -12,6 +13,8 @@ export const screenSchema = z.object({
   fit: z.enum(["contain", "cover", "stretch"]),
 });
 export const recipe = z.object({
+  alignment: z.enum(["register", "cover", "fill"]).optional(),
+  feather: z.number().int().min(0).max(64).optional(),
   mode: z.enum(["merge", "place", "ai"]),
   second: z.string().max(6000000).optional(),
   secondName: z.string().max(80).optional(),
@@ -140,11 +143,18 @@ export async function render(
   let second: Buffer | undefined;
   if (generated) {
     const result = await decode(generated);
-    if (result.width !== width || result.height !== height)
+    if (edit.alignment)
+      rgba = await image(result)
+        .resize(width, height, {
+          fit: edit.alignment === "cover" ? "cover" : "fill",
+        })
+        .raw()
+        .toBuffer();
+    else if (result.width !== width || result.height !== height)
       throw new Problem(
         "Provider dimensions changed. Do not resubmit this job.",
       );
-    rgba = result.rgba;
+    else rgba = result.rgba;
   } else {
     const other = source(db, edit.other).bytes;
     if (edit.mode === "merge" && edit.second) {
@@ -179,12 +189,21 @@ export async function render(
           ? await place(base, other, edit)
           : await sharp(other, options)
               .autoOrient()
-              .resize(width, height, { fit: "cover", position: "centre" })
+              .resize(width, height, {
+                fit:
+                  edit.alignment && edit.alignment !== "cover"
+                    ? "fill"
+                    : "cover",
+                position: "centre",
+              })
               .toColourspace("srgb")
               .ensureAlpha()
               .raw()
               .toBuffer();
   }
+  if (edit.alignment === "register" && !second && edit.mode !== "place")
+    rgba = register(base, rgba, keep);
+  if (edit.feather) feather(base, rgba, keep, edit.feather, second);
   const result = restore({ width, height, rgba }, [{ source: base, keep }]);
   const bytes = await image(result).png().toBuffer();
   const decoded = await decode(bytes);

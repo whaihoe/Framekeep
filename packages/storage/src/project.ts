@@ -118,7 +118,7 @@ export function insertRevision(
       generation &&
       !db
         .prepare(
-          "UPDATE job SET status='succeeded',result_seq=? WHERE request_id=? AND status=?",
+          "UPDATE job SET status='succeeded',result_seq=? WHERE request_id=? AND (status=? OR (status='failed' AND json_extract(command,'$.kind')='codex'))",
         )
         .run(
           seq,

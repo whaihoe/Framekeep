@@ -84,6 +84,23 @@ test("Codex publication stays in the output folder and applies a frozen selectio
     assert.ok((await publish(name)).isError);
   assert.ok((await publish("ok.png", randomUUID())).isError);
   assert.equal(list(db).length, 1);
+  assert.equal(
+    db.prepare("SELECT status FROM job WHERE request_id=?").get(request)
+      ?.status,
+    "failed",
+  );
+  const aligned = await client.callTool({
+    name: "publish_codex_image",
+    arguments: {
+      file: "wrong.png",
+      title: "Test",
+      request,
+      alignment: "register",
+      preview: true,
+    },
+  });
+  assert.ok(!aligned.isError);
+  assert.equal(list(db).length, 1);
   const first = await publish("ok.png");
   assert.ok(!first.isError);
   assert.deepEqual(await publish("ok.png"), first);

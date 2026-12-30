@@ -8,6 +8,8 @@ export type Item = {
   waiting: number;
 };
 export type Edit = {
+  alignment?: "cover" | "fill" | "register";
+  feather?: number;
   mode: "merge" | "place" | "ai";
   second?: string;
   secondName?: string;

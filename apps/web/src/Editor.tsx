@@ -736,6 +736,42 @@ export function Editor({
                 ? "Click a colour to keep connected pixels within the tolerance."
                 : "Paint the area to keep. Everything outside the green selection can change."}
           </p>
+          {edit.mask && (
+            <details>
+              <summary>Alignment & edges</summary>
+              {edit.mode !== "place" && !edit.second && (
+                <label>
+                  Candidate fit
+                  <select
+                    value={edit.alignment ?? ""}
+                    onChange={(e) =>
+                      change({
+                        alignment:
+                          (e.target.value as Edit["alignment"]) || undefined,
+                      })
+                    }
+                  >
+                    <option value="">
+                      {edit.mode === "ai" ? "Exact size" : "Centre crop"}
+                    </option>
+                    <option value="register">Scale and align background</option>
+                    <option value="fill">Scale to fit</option>
+                    <option value="cover">Crop to fill</option>
+                  </select>
+                </label>
+              )}
+              <label>
+                Soften inside edge · {edit.feather ?? 0} px
+                <input
+                  type="range"
+                  min="0"
+                  max="64"
+                  value={edit.feather ?? 0}
+                  onChange={(e) => change({ feather: Number(e.target.value) })}
+                />
+              </label>
+            </details>
+          )}
           <Inspect
             id={id}
             label={edit.label}
