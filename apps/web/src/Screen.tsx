@@ -6,7 +6,7 @@ import {
   type Screen,
   type Point,
 } from "../../../packages/pixels/src/screen.ts";
-import { workspace, file } from "./client.ts";
+import { workspace, file, call } from "./client.ts";
 import "./screen.css";
 
 type Props = {
@@ -46,6 +46,7 @@ function projectionStyle(
   return {
     width: w,
     height: h,
+    borderRadius: (Math.min(w, h) * (screen.radius ?? 0)) / 100,
     transformOrigin: "top left",
     transform: "matrix3d(" + matrix.join(",") + ")",
     objectFit: screen.fit === "stretch" ? "fill" : screen.fit,
@@ -151,6 +152,16 @@ export function ScreenSettings({
   h,
   id,
 }: Props & { id?: string; scene: string; masked: boolean }) {
+  const [templates, setTemplates] = useState<
+    { name: string; screen: Screen }[]
+  >([]);
+  const [label, setLabel] = useState(""),
+    [error, report] = useState("");
+  useEffect(() => {
+    call("scenes", scene)
+      .then(setTemplates)
+      .catch((e) => report(e.message));
+  }, [scene]);
   const [size, setSize] = useState<number[]>();
   useEffect(() => {
     setSize(undefined);
@@ -180,6 +191,52 @@ export function ScreenSettings({
           <option value="stretch">Match all four edges</option>
         </select>
       </label>
+      <label>
+        Glass radius · {screen.radius ?? 0}%
+        <input
+          type="range"
+          min="0"
+          max="50"
+          value={screen.radius ?? 0}
+          onChange={(e) =>
+            update({ ...screen, radius: Number(e.target.value) })
+          }
+        />
+      </label>
+      <details>
+        <summary>Scene templates</summary>
+        <p>
+          Reuse corners, radius and fit. Your current image and foreground mask
+          stay in place.
+        </p>
+        {templates.map((t) => (
+          <button key={t.name} onClick={() => update(t.screen)}>
+            {t.name}
+          </button>
+        ))}
+        <input
+          aria-label="Template name"
+          maxLength={60}
+          placeholder="Template name"
+          value={label}
+          onChange={(e) => setLabel(e.target.value)}
+        />
+        <button
+          disabled={!valid || !label.trim()}
+          onClick={() =>
+            call("save-scene", scene, { name: label, screen })
+              .then((rows) => {
+                setTemplates(rows);
+                setLabel("");
+                report("");
+              })
+              .catch((e) => report(e.message))
+          }
+        >
+          Save template
+        </button>
+      </details>
+      {error && <p role="alert">{error}</p>}
       {size && (
         <span>
           {size.join(" × ")} px ·{" "}

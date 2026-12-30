@@ -1,3 +1,4 @@
+import { screenSchema } from "../../../../packages/storage/src/render.ts";
 import {
   reapply,
   saveVersion,
@@ -130,6 +131,29 @@ export async function studio(
       chunks.push(chunk);
     }
     const input = JSON.parse(Buffer.concat(chunks).toString());
+    if (action === "scenes" || action === "save-scene") {
+      if (action === "save-scene") {
+        const name = z.string().trim().min(1).max(60).parse(input.name);
+        const screen = screenSchema.parse(input.screen);
+        if (
+          !db
+            .prepare("INSERT OR IGNORE INTO settings VALUES (?,?)")
+            .run("scene:" + name, JSON.stringify(screen)).changes
+        )
+          throw new Problem("Choose a new template name.");
+      }
+      return send(
+        db
+          .prepare(
+            "SELECT substr(name,7) AS name,value FROM settings WHERE name LIKE 'scene:%' ORDER BY name",
+          )
+          .all()
+          .map(({ name, value }) => ({
+            name,
+            screen: JSON.parse(String(value)),
+          })),
+      );
+    }
     if (action === "direction") return send(contextFor(db));
     if (action === "decision") {
       decide(db, id, input);

@@ -1,5 +1,9 @@
 export type Point = { x: number; y: number };
-export type Screen = { corners: Point[]; fit: "contain" | "cover" | "stretch" };
+export type Screen = {
+  radius?: number;
+  corners: Point[];
+  fit: "contain" | "cover" | "stretch";
+};
 export const defaultScreen: Screen = {
   fit: "contain",
   corners: [

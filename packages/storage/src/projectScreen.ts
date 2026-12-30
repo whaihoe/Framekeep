@@ -46,6 +46,7 @@ export async function projectScreen(
     right = Math.ceil(Math.max(...points.map((p) => p.x)));
   const top = Math.floor(Math.min(...points.map((p) => p.y))),
     bottom = Math.ceil(Math.max(...points.map((p) => p.y)));
+  const radius = (Math.min(w, h) * (screen.radius ?? 0)) / 100;
   const sum = new Float64Array(4);
   for (let y = top; y < bottom; y++)
     for (let x = left; x < right; x++) {
@@ -58,6 +59,11 @@ export async function projectScreen(
         const u = (D * X - B * Y) / divisor,
           v = (A * Y - C * X) / divisor;
         if (u < 0 || u > 1 || v < 0 || v > 1) continue;
+        if (radius) {
+          const dx = Math.max(0, radius - w * Math.min(u, 1 - u)),
+            dy = Math.max(0, radius - h * Math.min(v, 1 - v));
+          if (dx * dx + dy * dy > radius * radius) continue;
+        }
         const tx = (u - 0.5) * sx + 0.5,
           ty = (v - 0.5) * sy + 0.5;
         if (tx < 0 || tx > 1 || ty < 0 || ty > 1) continue;

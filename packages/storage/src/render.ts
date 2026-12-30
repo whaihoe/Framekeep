@@ -9,6 +9,7 @@ import { insertRevision } from "./project.ts";
 
 const coordinate = z.number().min(0).max(1);
 export const screenSchema = z.object({
+  radius: z.number().min(0).max(50).optional(),
   corners: z.array(z.object({ x: coordinate, y: coordinate })).length(4),
   fit: z.enum(["contain", "cover", "stretch"]),
 });

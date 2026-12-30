@@ -71,3 +71,14 @@ test("reject crossed and out of bounds corners", async () => {
     screenSchema.parse({ ...screen, corners: [a, b, c, { x: -1, y: 1 }] }),
   );
 });
+
+test("Round the glass without covering the bezel", async () => {
+  const rounded = await projectScreen(scene, shot, {
+    ...screen,
+    fit: "cover",
+    radius: 20,
+  });
+  assert.equal(pixel(rounded, 11, 11), 40);
+  assert.equal(pixel(rounded, 50, 11), 210);
+  assert.throws(() => screenSchema.parse({ ...screen, radius: 51 }));
+});
