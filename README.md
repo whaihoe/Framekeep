@@ -33,6 +33,22 @@ Run `npm run check` to check formatting and types, run the tests and build the w
 
 Download the saved revision for the full-size PNG. The protected count is checked against the oriented 8-bit sRGB editing grid, including alpha, after decoding the result. Resized presets add transparent padding and do not carry the exact-pixel guarantee. The original upload stays unchanged. A preview does not replace a saved revision.
 
+## Make a portfolio shot
+
+1. In **Generate → Codex**, choose a monitor, tablet or phone. Describe the materials and light. Generate only the scene and blank glass. Keep navigation, type, client artwork and logos in a real screenshot.
+2. Import a PNG or use the local capture command below. Open the scene in **Edit → Place → Screen**. Choose the screenshot and drag the four corners clockwise from the upper left. Arrow keys adjust one pixel, Shift moves ten. Fit keeps the whole image, Fill crops it and Match stretches it to all four edges.
+3. Expand **Capture at…** to see an estimated viewport from the average opposite edges. You can copy a capture request for Codex, including the placement coordinates. A steep angle can shorten an edge. Override the estimate with the original device viewport when known.
+4. Paint **Keep** on any fingers or objects covering the glass. Preview the final overlap and **Save branch**. With a painted mask the capture request only imports the screenshot. Reopen the scene and apply it locally. Reuse the recipe to swap screenshots. Repeat on the result for another device.
+5. Choose **Portfolio** to centre crop to 1920 × 1350. Keep important content clear of the top and bottom 135 px if the site also shows a centred 16:9 crop. Projection and export resample the screenshot. The original remains a separate parent.
+
+```sh
+npm run capture -- https://example.com 1440 900 2500 0
+```
+
+Arguments are the URL, CSS width, CSS height, settling time in milliseconds and vertical scroll in CSS pixels. Use trusted public pages. The command starts a fresh browser with no saved login, waits for fonts and saves a viewport PNG directly to the project. Capture uses 2× resolution within the 16 MP limit and 1× above that threshold. The 12 MiB import limit still applies. Use Edge on Windows or Chrome on macOS, or set `FRAMEKEEP_BROWSER` to a Chromium executable. Set `FRAMEKEEP_REDUCED_MOTION=1` to request reduced motion.
+
+With `--project --codex-images`, MCP exposes `place_screenshot`. Supply a fresh request UUID, mode `place`, scene ID as `source`, screenshot ID as `other` and `screen` with four normalized x/y corners and fit `contain`, `cover` or `stretch`. The tool only composites local images. Visiting a URL is a separate local command. A client with `--local-edits` can also pass screen geometry and a saved selection to `create_local_branch`.
+
 ## Optional AI connections
 
 Local editing needs no account. Use only a trusted local machine. The server keeps ChatGPT tokens and the Ideogram key in memory for the browser session. Restarting the service clears connections. Project data, including prompts, masks and recipes, is stored in the local SQLite file. Keep backups private.

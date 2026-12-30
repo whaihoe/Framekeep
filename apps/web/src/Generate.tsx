@@ -70,6 +70,28 @@ export function Generate({ done }: { done: (child?: string) => void }) {
         </button>
       </div>
       {!codex && <p>Comfy Router · Nano Banana 2 · Square</p>}
+      {codex && (
+        <div className="presets" aria-label="Portfolio scenes">
+          {["Monitor", "Tablet", "Phone"].map((device, i) => (
+            <button
+              key={device}
+              onClick={() =>
+                setPrompt(
+                  "Editorial portfolio photo, landscape 64:45 with a centered 16:9 safe area. A " +
+                    [
+                      "16:10 desktop monitor",
+                      "4:3 landscape tablet",
+                      "9:19.5 portrait phone",
+                    ][i] +
+                    " in soft directional light, tactile materials and realistic shadows. Keep all four glass corners visible in a subtle three-quarter view. Leave the screen completely blank and dark. No UI, text or logos. I will map a real screenshot onto the glass. ",
+                )
+              }
+            >
+              {device}
+            </button>
+          ))}
+        </div>
+      )}
       <textarea
         placeholder="Describe the scene…"
         aria-label="Scene"
@@ -83,6 +105,10 @@ export function Generate({ done }: { done: (child?: string) => void }) {
       />
       {codex ? (
         <>
+          <p>
+            For a portfolio scene, start with a device above. Add the real
+            screenshot later in Place → Screen.
+          </p>
           <Codex prompt={prompt} open={done} />
           <button className="cancel" onClick={() => done()}>
             Close

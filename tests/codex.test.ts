@@ -94,4 +94,29 @@ test("Codex publication stays in the output folder and applies a frozen selectio
     Array.from((await decode(source(db, String(rows[1].id)).bytes)).rgba),
     [255, 0, 0, 255, 0, 0, 255, 255],
   );
+
+  const args = {
+    request: randomUUID(),
+    source: parent,
+    other: rows[1].id,
+    mode: "place",
+    screen: {
+      fit: "stretch",
+      corners: [
+        { x: 0, y: 0 },
+        { x: 1, y: 0 },
+        { x: 1, y: 1 },
+        { x: 0, y: 1 },
+      ],
+    },
+  };
+  const place = () =>
+    client.callTool({ name: "place_screenshot", arguments: args });
+  const placed = await place();
+  assert.ok(!placed.isError);
+  assert.deepEqual(await place(), placed);
+  assert.deepEqual(list(db)[2].parents, [parent, rows[1].id]);
+  args.screen.fit = "cover";
+  assert.ok((await place()).isError);
+  assert.equal(list(db).length, 3);
 });

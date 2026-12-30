@@ -6,6 +6,7 @@
     "node": ">=24"
   },
   "scripts": {
+    "capture": "tsx apps/mcp/src/capture.ts",
     "dev": "vite apps/web",
     "build": "vite build apps/web",
     "mcp": "tsx apps/mcp/src/main.ts",
@@ -27,6 +28,7 @@
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
+    "playwright-core": "1.66.1",
     "prettier": "3.10.3",
     "tsx": "4.23.18",
     "typescript": "6.0.3",

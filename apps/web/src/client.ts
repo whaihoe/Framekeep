@@ -1,3 +1,4 @@
+import type { Screen } from "../../../packages/pixels/src/screen.ts";
 export type Item = {
   id: string;
   title: string;
@@ -15,6 +16,7 @@ export type Edit = {
   label: string;
   mask: string;
   prompt: string;
+  screen?: Screen;
   scale: number;
   angle: number;
   x: number;
@@ -94,13 +96,22 @@ export function selectColour(
   }
   ctx.putImageData(out, 0, 0);
 }
-export async function exportSize(id: string, title: string, ratio: number) {
+export async function exportSize(
+  id: string,
+  title: string,
+  ratio: number,
+  webp = false,
+) {
   const img = await load(file(id));
   const canvas = document.createElement("canvas");
-  canvas.width = 1080;
-  canvas.height = Math.round(1080 / ratio);
+  const portfolio = ratio === 64 / 45;
+  canvas.width = portfolio ? 1920 : 1080;
+  canvas.height = Math.round(canvas.width / ratio);
   const ctx = context(canvas);
-  const scale = Math.min(canvas.width / img.width, canvas.height / img.height);
+  const scale = (portfolio ? Math.max : Math.min)(
+    canvas.width / img.width,
+    canvas.height / img.height,
+  );
   ctx.drawImage(
     img,
     (canvas.width - img.width * scale) / 2,
@@ -109,7 +120,13 @@ export async function exportSize(id: string, title: string, ratio: number) {
     img.height * scale,
   );
   const anchor = document.createElement("a");
-  anchor.download = title.replace(/\.png$/i, "") + "-" + canvas.height + ".png";
-  anchor.href = canvas.toDataURL();
+  anchor.href = webp
+    ? canvas.toDataURL("image/webp", 0.94)
+    : canvas.toDataURL();
+  anchor.download =
+    title.replace(/\.png$/i, "") +
+    "-" +
+    canvas.height +
+    (anchor.href.startsWith("data:image/webp") ? ".webp" : ".png");
   anchor.click();
 }

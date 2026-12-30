@@ -1,9 +1,16 @@
+import { Problem } from "./problem.ts";
+import { projectScreen } from "./projectScreen.ts";
 import type { DatabaseSync } from "node:sqlite";
 import sharp from "sharp";
 import { z } from "zod";
 import { restore, type Frame } from "../../pixels/src/locks.ts";
 import { insertRevision } from "./project.ts";
 
+const coordinate = z.number().min(0).max(1);
+export const screenSchema = z.object({
+  corners: z.array(z.object({ x: coordinate, y: coordinate })).length(4),
+  fit: z.enum(["contain", "cover", "stretch"]),
+});
 export const recipe = z.object({
   mode: z.enum(["merge", "place", "ai"]),
   second: z.string().max(6000000).optional(),
@@ -13,13 +20,14 @@ export const recipe = z.object({
   mask: z.string().max(6000000),
   label: z.string().max(80),
   prompt: z.string().max(2000),
+  screen: screenSchema.optional(),
   scale: z.number().min(5).max(150),
   angle: z.number().min(-180).max(180),
   x: z.number().min(0).max(100),
   y: z.number().min(0).max(100),
 });
 export type Edit = z.infer<typeof recipe>;
-export class Problem extends Error {}
+export { Problem };
 export function source(db: DatabaseSync, id: string) {
   const row = db
     .prepare(
@@ -82,6 +90,7 @@ export async function outbound(db: DatabaseSync, id: string, edit: Edit) {
 async function place(base: Frame, asset: Uint8Array, edit: Edit) {
   const { width, height } = base;
   const item = await decode(asset);
+  if (edit.screen) return projectScreen(base, item, edit.screen);
   const ratio =
     (Math.min(width / item.width, height / item.height) * edit.scale) / 100;
   const w = Math.max(1, Math.round(item.width * ratio)),

@@ -1,3 +1,5 @@
+import { Corners, ScreenSettings } from "./Screen.tsx";
+import { defaultScreen } from "../../../packages/pixels/src/screen.ts";
 import { useDraft } from "./useDraft.ts";
 import React, { useState, useRef, useEffect } from "react";
 import {
@@ -201,6 +203,7 @@ export function Editor({ item, items, close, refresh, reload }: Props) {
       return;
 
     if (tool === "Move" && edit.mode === "place") {
+      if (edit.screen) return;
       if (start) {
         c.setPointerCapture(e.pointerId);
         previous.current = { x, y, id: e.pointerId };
@@ -453,24 +456,28 @@ export function Editor({ item, items, close, refresh, reload }: Props) {
                   setSize(Math.max(1, Math.min(255, Math.round(w / 18))));
                 }}
               />
-              {edit.mode === "place" && input && !show && !original && (
-                <img
-                  src={file(input.id)}
-                  alt="Asset position"
-                  draggable={false}
-                  className="placement"
-                  style={{
-                    left: (moving?.x ?? edit.x) + "%",
-                    top: (moving?.y ?? edit.y) + "%",
-                    transform:
-                      "translate(-50%, -50%) rotate(" +
-                      edit.angle +
-                      "deg) scale(" +
-                      edit.scale / 100 +
-                      ")",
-                  }}
-                />
-              )}
+              {edit.mode === "place" &&
+                !edit.screen &&
+                input &&
+                !show &&
+                !original && (
+                  <img
+                    src={file(input.id)}
+                    alt="Asset position"
+                    draggable={false}
+                    className="placement"
+                    style={{
+                      left: (moving?.x ?? edit.x) + "%",
+                      top: (moving?.y ?? edit.y) + "%",
+                      transform:
+                        "translate(-50%, -50%) rotate(" +
+                        edit.angle +
+                        "deg) scale(" +
+                        edit.scale / 100 +
+                        ")",
+                    }}
+                  />
+                )}
               {show && !original && (
                 <img className="proof" src={show} alt="Comparison" />
               )}
@@ -488,6 +495,21 @@ export function Editor({ item, items, close, refresh, reload }: Props) {
                 onLostPointerCapture={finish}
                 onPointerLeave={() => setCursor(undefined)}
               />
+              {edit.mode === "place" &&
+                edit.screen &&
+                !show &&
+                !original &&
+                tool === "Move" &&
+                !busy &&
+                ready && (
+                  <Corners
+                    displayWidth={(sizeLimit * zoom) / 100}
+                    id={input ? input.id : undefined}
+                    screen={edit.screen}
+                    update={(screen) => change({ screen })}
+                    {...dimensions}
+                  />
+                )}
             </div>
           </div>
           {cursor &&
@@ -678,7 +700,9 @@ export function Editor({ item, items, close, refresh, reload }: Props) {
           </div>
           <p>
             {edit.mode === "place"
-              ? "Drag to place. Paint what stays in front, then preview the final overlap."
+              ? edit.screen
+                ? "Use Move to line up the four corners. Arrow keys adjust one pixel. Paint Keep over foreground objects. Preview to check the screen."
+                : "Drag to place. Paint what stays in front, then preview the final overlap."
               : tool === "Select"
                 ? "Click a colour to keep connected pixels within the tolerance."
                 : "Paint the area to keep. Everything outside the green selection can change."}
@@ -778,10 +802,43 @@ export function Editor({ item, items, close, refresh, reload }: Props) {
               )}
               {edit.mode === "place" ? (
                 <>
-                  {slider("Scale", "scale", 5, 150)}
-                  {slider("Rotation", "angle", -180, 180)}
-                  {slider("Horizontal", "x", 0, 100)}
-                  {slider("Vertical", "y", 0, 100)}
+                  <div className="tabs">
+                    <button
+                      aria-pressed={!edit.screen}
+                      onClick={() => {
+                        setTool("Move");
+                        change({ screen: undefined });
+                      }}
+                    >
+                      Free
+                    </button>
+                    <button
+                      aria-pressed={!!edit.screen}
+                      onClick={() => {
+                        setTool("Move");
+                        change({ screen: edit.screen ?? defaultScreen });
+                      }}
+                    >
+                      Screen
+                    </button>
+                  </div>
+                  {edit.screen ? (
+                    <ScreenSettings
+                      scene={id}
+                      masked={!!edit.mask}
+                      screen={edit.screen}
+                      id={input ? input.id : undefined}
+                      update={(screen) => change({ screen })}
+                      {...dimensions}
+                    />
+                  ) : (
+                    <>
+                      {slider("Scale", "scale", 5, 150)}
+                      {slider("Rotation", "angle", -180, 180)}
+                      {slider("Horizontal", "x", 0, 100)}
+                      {slider("Vertical", "y", 0, 100)}
+                    </>
+                  )}
                 </>
               ) : (
                 <>
@@ -868,6 +925,7 @@ export function Editor({ item, items, close, refresh, reload }: Props) {
                 onChange={(e) => setOutput(Number(e.target.value))}
               >
                 <option value={0}>Original size</option>
+                <option value={64 / 45}>Portfolio · 1920 × 1350</option>
                 <option value={1}>Square · 1:1</option>
                 <option value={0.8}>Portrait · 4:5</option>
                 <option value={0.5625}>Story · 9:16</option>
@@ -876,13 +934,24 @@ export function Editor({ item, items, close, refresh, reload }: Props) {
             {output ? (
               <>
                 <p>
-                  Resized with transparent padding. Exact pixels may change.
+                  {output === 64 / 45
+                    ? "Centre crop with 135 px above and below the widescreen cut."
+                    : "Resized with transparent padding. Exact pixels may change."}
                 </p>
                 <button
                   onClick={() => work(() => exportSize(id, name, output))}
                 >
                   Download resized PNG
                 </button>
+                {output === 64 / 45 && (
+                  <button
+                    onClick={() =>
+                      work(() => exportSize(id, name, output, true))
+                    }
+                  >
+                    Download WebP
+                  </button>
+                )}
               </>
             ) : (
               <a
