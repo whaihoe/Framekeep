@@ -1,3 +1,4 @@
+import { library } from "../../packages/storage/src/library.ts";
 import { defineConfig } from "vite";
 import { projectApi } from "../api/src/projects/http.ts";
 import { openProject } from "../../packages/storage/src/project.ts";
@@ -21,9 +22,18 @@ export default defineConfig({
       name: "local-project",
       configureServer(server) {
         const db = openProject();
-        server.httpServer?.once("close", () => db.close());
+        const catalog = library(db);
+        server.httpServer?.once("close", catalog.close);
         server.middlewares.use("/api/images", (req, res) => {
-          void projectApi(db, req, res);
+          const match = req.url?.match(/^\/p\/([a-f0-9-]{36})\//);
+          if (!match) return void projectApi(db, req, res);
+          req.url = req.url!.slice(match[0].length - 1);
+          try {
+            void projectApi(catalog.get(match[1]), req, res);
+          } catch {
+            res.writeHead(404);
+            res.end();
+          }
         });
       },
     },

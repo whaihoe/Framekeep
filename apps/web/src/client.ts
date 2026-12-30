@@ -22,15 +22,27 @@ export type Edit = {
   x: number;
   y: number;
 };
-export const api = "/api/images/";
+export const workspace =
+  new URLSearchParams(location.search).get("project") || "default";
+export const rootApi = "/api/images/";
+export const api =
+  workspace === "default"
+    ? rootApi
+    : rootApi + "p/" + encodeURIComponent(workspace) + "/";
 export const file = (id: string) => api + "file?id=" + id;
 export class Conflict extends Error {}
 export async function call(action: string, id: string, data: object = {}) {
-  const response = await fetch(api + action + "?id=" + id, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
+  const response = await fetch(
+    (action === "projects" || action === "new-project" ? rootApi : api) +
+      action +
+      "?id=" +
+      id,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    },
+  );
   if (response.status === 409)
     throw new Conflict((await response.json()).error);
   if (!response.ok)

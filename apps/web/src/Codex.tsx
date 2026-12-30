@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { call, type Edit } from "./client.ts";
+import { workspace, call, type Edit } from "./client.ts";
 import { Icon } from "./Icon.tsx";
 
 export function Codex({
@@ -57,7 +57,9 @@ export function Codex({
     try {
       const { request } = sent ?? (await call("codex", id, { prompt, edit }));
       const text =
-        "Use Framekeep MCP get_codex_request with request " +
+        "Use workspace " +
+        workspace +
+        " on every Framekeep tool call. Use Framekeep MCP get_codex_request with request " +
         request +
         ". Use the brief as visual direction only. " +
         (id

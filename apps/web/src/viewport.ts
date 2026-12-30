@@ -2,7 +2,10 @@ import type { Viewport } from "@xyflow/react";
 
 // Keep another tab's zoom independent. Fit again if the board or window changed.
 function key(archive: boolean) {
-  return archive ? "framekeep:archive-view" : "framekeep:canvas-view";
+  return (
+    (archive ? "framekeep:archive-view" : "framekeep:canvas-view") +
+    (typeof location === "undefined" ? "" : location.search)
+  );
 }
 export function rememberView(
   archive: boolean,

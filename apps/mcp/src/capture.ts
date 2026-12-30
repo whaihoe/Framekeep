@@ -1,3 +1,4 @@
+import { library } from "../../../packages/storage/src/library.ts";
 import { chromium } from "playwright-core";
 import { z } from "zod";
 import {
@@ -5,7 +6,7 @@ import {
   addImage,
 } from "../../../packages/storage/src/project.ts";
 
-const [address, w, h, wait, scroll] = process.argv.slice(2);
+const [address, w, h, wait, scroll, workspace] = process.argv.slice(2);
 const url = new URL(address);
 if (!["https:", "http:"].includes(url.protocol) || url.username || url.password)
   throw Error("Provide a web address without credentials.");
@@ -57,7 +58,8 @@ try {
     caret: "hide",
     timeout: 15000,
   });
-  const db = openProject();
+  const catalog = library(openProject());
+  const db = catalog.get(workspace);
   try {
     const id = await addImage(
       db,
@@ -66,7 +68,7 @@ try {
     );
     console.log(JSON.stringify({ id, width, height, deviceScaleFactor }));
   } finally {
-    db.close();
+    catalog.close();
   }
 } finally {
   await browser.close();

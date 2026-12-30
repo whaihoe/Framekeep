@@ -1,9 +1,10 @@
+import { Projects } from "./Projects.tsx";
 import { Dock, useHand } from "./Dock.tsx";
 import { Icon } from "./Icon.tsx";
 import { rememberView, savedView } from "./viewport.ts";
 import { Generate } from "./Generate.tsx";
 import { Editor } from "./Editor.tsx";
-import { api, call, type Item } from "./client.ts";
+import { workspace, api, call, type Item } from "./client.ts";
 import React, { useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { ReactFlow, Background, SelectionMode, Position } from "@xyflow/react";
@@ -381,23 +382,24 @@ function Workspace() {
           </div>
         )}
         <div className="context">
-          <b>
-            {archive
-              ? "Archive"
-              : items.length
-                ? "Local project"
-                : "Example project"}
-          </b>
+          {import.meta.env.DEV && !busy ? <Projects /> : <b>Framekeep</b>}
           <span>
             {items.length
-              ? shown.length === 1
-                ? "1 image"
-                : shown.length + " images"
-              : "Two sources, one merge"}
+              ? archive
+                ? "Archive"
+                : shown.length === 1
+                  ? "1 image"
+                  : shown.length + " images"
+              : workspace === "default"
+                ? "Example"
+                : "Empty canvas"}
           </span>
         </div>
-        {!shown.length && items.length > 0 ? (
-          <p className="empty">No images here yet.</p>
+        {!shown.length && (items.length > 0 || workspace !== "default") ? (
+          <div className="empty">
+            <h2>{archive ? "Archive is empty" : "Start a new canvas"}</h2>
+            {!archive && <p>Drop a PNG here or generate your first image.</p>}
+          </div>
         ) : gallery ? (
           <div className="gallery">
             {(items.length ? images : nodes).map((node) => (

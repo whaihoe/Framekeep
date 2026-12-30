@@ -21,7 +21,7 @@ npm run dev
 
 Open the 127.0.0.1 address printed by Vite. Use **Import PNG** to choose still PNGs up to 12 MiB and 16 million pixels each. Drag a card, release it and refresh to check the saved layout. The local API runs with the development server. Serve the app on loopback only.
 
-One project lives in the ignored `.data/project.sqlite` file. Stop the server and MCP before copying it for backup. To use a separate project, set `FRAMEKEEP_PROJECT_FILE` to the same absolute SQLite filename in both processes. Archive is reversible. There is no permanent deletion or project switcher yet.
+The default project lives in the ignored `.data/project.sqlite` file. Stop the server and MCP before copying it for backup. To use a separate project, set `FRAMEKEEP_PROJECT_FILE` to the same absolute SQLite filename in both processes. Archive is reversible. Use the project name to switch or create a project. Back up all sibling SQLite files together. MCP project access includes the project list and named projects by workspace ID.
 
 Run `npm run check` to check formatting and types, run the tests and build the web app. See [Contributing](CONTRIBUTING.md) for the development workflow.
 

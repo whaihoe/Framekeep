@@ -1,4 +1,8 @@
 import {
+  projects,
+  createProject,
+} from "../../../../packages/storage/src/library.ts";
+import {
   readDraft,
   saveDraft,
   checkpoint,
@@ -113,6 +117,17 @@ export async function studio(
       chunks.push(chunk);
     }
     const input = JSON.parse(Buffer.concat(chunks).toString());
+    if (action === "projects") return send(projects(db));
+    if (action === "new-project") {
+      try {
+        return send(createProject(db, input.name));
+      } catch {
+        return send(
+          { error: "Use a unique project name of up to 60 characters." },
+          400,
+        );
+      }
+    }
     if (action === "codex") {
       const prompt = z.string().trim().min(1).max(2000).parse(input.prompt);
       const request = randomUUID();

@@ -516,3 +516,58 @@ dialog[open]:not(:has(:focus-visible)) {
     border: 1px solid #aad2bd;
   }
 }
+
+.projectName {
+  pointer-events: auto;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  max-width: 40vw;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink);
+}
+.context .projectName span {
+  border: 0;
+  padding: 0;
+}
+.projects {
+  pointer-events: auto;
+}
+.projects form input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #ccd7d2;
+  border-radius: 10px;
+  padding: 12px;
+  font: inherit;
+}
+.projectList {
+  display: grid;
+  gap: 4px;
+  max-height: 40vh;
+  overflow: auto;
+  margin-bottom: 18px;
+}
+.projects .projectList button {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.projects [aria-current="true"] {
+  background: #edf8f1;
+  color: #135639;
+}
+.empty {
+  margin: 0;
+  display: grid;
+  place-content: center;
+  height: 100%;
+  background: radial-gradient(#ccd5d1 1px, transparent 1px) 0 0/22px 22px;
+}
+.empty h2 {
+  margin: 0;
+  letter-spacing: -0.6px;
+}
