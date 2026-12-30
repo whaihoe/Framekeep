@@ -1,3 +1,4 @@
+import { Inspect } from "./Inspect.tsx";
 import { Corners, ScreenSettings } from "./Screen.tsx";
 import { defaultScreen } from "../../../packages/pixels/src/screen.ts";
 import { useDraft } from "./useDraft.ts";
@@ -735,6 +736,36 @@ export function Editor({
                 ? "Click a colour to keep connected pixels within the tolerance."
                 : "Paint the area to keep. Everything outside the green selection can change."}
           </p>
+          <Inspect
+            id={id}
+            label={edit.label}
+            onMask={async (mask) => {
+              await drawMask(canvas.current!, mask);
+              record();
+              setTool("Keep");
+            }}
+            onScreen={(corners) => {
+              setTool("Move");
+              change({ mode: "place", screen: { corners, fit: "contain" } });
+            }}
+          />
+          <div className="row">
+            <button
+              disabled={!edit.mask}
+              onClick={() => {
+                const c = canvas.current!;
+                const ctx = context(c);
+                const data = ctx.getImageData(0, 0, c.width, c.height);
+                for (let i = 0; i < data.data.length; i += 4) {
+                  data.data.set([8, 163, 124, 255 - data.data[i + 3]], i);
+                }
+                ctx.putImageData(data, 0, 0);
+                record();
+              }}
+            >
+              Invert mask
+            </button>
+          </div>
           <label>
             Selection name
             <input

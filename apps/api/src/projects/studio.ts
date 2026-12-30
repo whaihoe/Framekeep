@@ -1,4 +1,8 @@
 import {
+  polygonMask,
+  parseOutline,
+} from "../../../../packages/storage/src/outline.ts";
+import {
   projects,
   createProject,
 } from "../../../../packages/storage/src/library.ts";
@@ -183,6 +187,29 @@ export async function studio(
     if (action === "logout") {
       await assistant.disconnect();
       return send({});
+    }
+    if (action === "inspect") {
+      const task = z.enum(["outline", "review", "screen"]).parse(input.task);
+      const img = preview(db, id);
+      if (!img || input.consent !== true)
+        throw new Problem("Approve sharing a preview first.");
+      const text = await assistant.assist(
+        z.string().trim().min(1).max(120).parse(input.subject),
+        z.string().parse(input.model),
+        img,
+        false,
+        task,
+      );
+      if (task === "review") return send({ text });
+      const corners = parseOutline(text);
+      if (task === "screen") {
+        if (corners.length !== 4)
+          throw new Problem("No clear screen. Set the corners manually.");
+        return send({ corners });
+      }
+      return send({
+        mask: await polygonMask(db, id, corners, input.outside === true),
+      });
     }
     if (action === "assist")
       return send({
