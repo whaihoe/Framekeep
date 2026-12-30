@@ -264,6 +264,22 @@ header nav {
     padding: 6px;
     gap: 2px;
   }
+  .workarea > .strip:first-child label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    order: 1;
+    flex: 1 0 100%;
+    justify-content: center;
+    min-height: 36px;
+  }
+  .workarea > .strip:first-child label input {
+    width: 48%;
+  }
+  .studio .topline .save-warning span {
+    font-size: 13px;
+    line-height: 1.35;
+  }
   .studio .topline span {
     font-size: 11px;
     margin: 0 3px;
@@ -361,4 +377,33 @@ header nav {
 .placement {
   pointer-events: none;
   transform-origin: center;
+}
+
+.checkpoints {
+  border-bottom: 1px solid #e2e6e2;
+  padding-bottom: 8px;
+}
+.checkpoints summary {
+  cursor: pointer;
+  font-weight: 550;
+  line-height: 42px;
+}
+.checkpoints > * + * {
+  margin-top: 8px;
+}
+.checkpoints .row input {
+  flex: 2;
+}
+.save-warning {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff5e4;
+  border-radius: 10px;
+  padding: 8px;
+}
+.save-warning span {
+  color: #753b14;
+  flex: 1;
 }

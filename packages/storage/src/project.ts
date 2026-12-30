@@ -18,6 +18,7 @@ export function openProject(file = projectFile, readOnly = false) {
     "002-images.sql",
     "003-editor.sql",
     "004-selections.sql",
+    "005-drafts.sql",
   ];
   const version = () =>
     Number(db.prepare("PRAGMA user_version").get()!.user_version);

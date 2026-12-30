@@ -1,3 +1,4 @@
+import { useDraft } from "./useDraft.ts";
 import React, { useState, useRef, useEffect } from "react";
 import {
   api,
@@ -17,9 +18,10 @@ type Props = {
   item: Item;
   items: Item[];
   close: () => void;
+  reload: () => void;
   refresh: (selected?: string) => Promise<void>;
 };
-export function Editor({ item, items, close, refresh }: Props) {
+export function Editor({ item, items, close, refresh, reload }: Props) {
   const { id, title } = item;
   const others = items.filter((i) => i.id !== id && !i.archived);
   const [name, setName] = useState(title);
@@ -48,7 +50,13 @@ export function Editor({ item, items, close, refresh }: Props) {
   const [proof, setProof] = useState("");
   const [compare, setCompare] = useState("");
   const [original, setOriginal] = useState(false);
-  const [saved, setSaved] = useState("");
+  const draft = useDraft(id);
+  const [checkpoints, setCheckpoints] = useState<
+    { id: string; name: string; created: number }[]
+  >([]);
+  const [checkpointName, setCheckpointName] = useState("");
+  const [choice, choose] = useState("");
+  const changed = useRef(false);
   const [output, setOutput] = useState(0);
   const [history, setHistory] = useState<string[]>([]);
   const [redo, setRedo] = useState<string[]>([]);
@@ -56,8 +64,7 @@ export function Editor({ item, items, close, refresh }: Props) {
   const image = useRef<HTMLImageElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const previous = useRef<{ x: number; y: number; id: number } | null>(null);
-  const queue = useRef(Promise.resolve());
-  const version = useRef(0);
+
   const [dimensions, setDimensions] = useState({ w: 0, h: 0 });
   const [drafts, setDrafts] = useState<
     { id: string; label: string; mask: string }[]
@@ -101,6 +108,7 @@ export function Editor({ item, items, close, refresh }: Props) {
     setProof("");
     setCompare("");
     report("");
+    changed.current = true;
     setEdit((current) => ({ ...current, ...data }));
   }
   async function work(fn: () => Promise<void>) {
@@ -119,13 +127,16 @@ export function Editor({ item, items, close, refresh }: Props) {
     d.showModal();
     void work(async () => {
       const state = await call("details", id);
-      if (!state.jobs.length && state.draft?.mode === "place") setTool("Move");
+      if (state.draft?.mode === "place") setTool("Move");
       if (state.draft)
         setEdit({
           ...state.draft,
           other: state.draft.other || others[0]?.id || "",
         });
-      if (state.jobs.length) setEdit((prev) => ({ ...prev, mode: "ai" }));
+      if (state.jobs.length && !state.draft)
+        setEdit((prev) => ({ ...prev, mode: "ai" }));
+      draft.version.current = state.version;
+      setCheckpoints(state.checkpoints);
       setDetails(state);
       setDrafts(state.selections ?? []);
     });
@@ -136,23 +147,13 @@ export function Editor({ item, items, close, refresh }: Props) {
     void drawMask(canvas.current!, edit.mask)
       .then(() => {
         setReady(true);
-        setSaved("Saved");
       })
       .catch(() => report("Could not restore the selection."));
   }, [details, dimensions]);
   useEffect(() => {
-    if (!ready) return;
-    const epoch = ++version.current;
-    setSaved("Saving…");
-    queue.current = queue.current.then(async () => {
-      if (epoch !== version.current) return;
-      try {
-        await call("draft", id, { edit });
-        if (epoch === version.current) setSaved("Saved");
-      } catch {
-        setSaved("Save failed");
-      }
-    });
+    if (!ready || !changed.current) return;
+    changed.current = false;
+    draft.save(edit);
   }, [edit, ready]);
   useEffect(
     () => () => {
@@ -245,17 +246,25 @@ export function Editor({ item, items, close, refresh }: Props) {
     setCursor(undefined);
   }
   async function complete(child: string) {
-    await queue.current;
-    await refresh(child);
+    if (await draft.flush()) await refresh(child);
+    else report("Branch saved. Resolve the draft before leaving.");
   }
   async function exit() {
-    await queue.current;
     if (
-      saved === "Save failed" &&
+      !(await draft.flush()) &&
       !confirm("Leave without saving the last changes?")
     )
       return;
     close();
+  }
+  async function preserve() {
+    const latest = await call("checkpoint", id, {
+      edit,
+      name: checkpointName.trim() || "Recovered tab",
+    });
+    setCheckpoints(latest);
+    setCheckpointName("");
+    choose(latest[0].id);
   }
   function slider(
     label: string,
@@ -326,10 +335,12 @@ export function Editor({ item, items, close, refresh }: Props) {
                 });
             }}
           />
-          <span role="status">{saved}</span>
+          <span role="status">{ready ? draft.status : "Loading…"}</span>
           <button
+            disabled={busy || !ready}
             onClick={() =>
               work(async () => {
+                if (!(await draft.flush())) return;
                 await call("archive", id, { archived: true });
                 await refresh();
                 close();
@@ -338,8 +349,30 @@ export function Editor({ item, items, close, refresh }: Props) {
           >
             Archive
           </button>
+          {draft.error && (
+            <div className="save-warning" role="alert">
+              <span>{draft.error}</span>
+              {draft.status === "Conflict" ? (
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    work(async () => {
+                      await preserve();
+                      reload();
+                    })
+                  }
+                >
+                  Keep both
+                </button>
+              ) : (
+                <button disabled={busy} onClick={() => draft.retry(edit)}>
+                  Retry save
+                </button>
+              )}
+            </div>
+          )}
         </div>
-        <div className="workarea">
+        <div className="workarea" inert={busy}>
           <div className="strip">
             {(edit.mode === "place"
               ? ["Move", "Keep", "Erase", "Select"]
@@ -516,7 +549,63 @@ export function Editor({ item, items, close, refresh }: Props) {
             )}
           </div>
         </div>
-        <aside aria-label="Edit settings">
+        <aside aria-label="Edit settings" inert={busy || !ready}>
+          <details className="checkpoints">
+            <summary>
+              Checkpoints
+              {checkpoints.length ? " (" + checkpoints.length + ")" : ""}
+            </summary>
+            <p>
+              Save this mask, prompt and placement together. Restoring keeps a
+              copy of your current draft.
+            </p>
+            <div className="row">
+              <input
+                aria-label="Checkpoint name"
+                value={checkpointName}
+                onChange={(e) => setCheckpointName(e.target.value)}
+                placeholder="Version name"
+                maxLength={80}
+              />
+              <button
+                disabled={!checkpointName.trim()}
+                onClick={() => work(preserve)}
+              >
+                Save
+              </button>
+            </div>
+            {!!checkpoints.length && (
+              <>
+                <select
+                  aria-label="Saved checkpoints"
+                  value={choice}
+                  onChange={(e) => choose(e.target.value)}
+                >
+                  <option value="">Choose a version…</option>
+                  {checkpoints.map((c) => (
+                    <option value={c.id} key={c.id}>
+                      {c.name} · {new Date(c.created).toLocaleString()}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  disabled={!choice}
+                  onClick={() =>
+                    work(async () => {
+                      if (!(await draft.flush())) return;
+                      await call("restore", id, {
+                        checkpoint: choice,
+                        version: draft.version.current,
+                      });
+                      reload();
+                    })
+                  }
+                >
+                  Restore checkpoint
+                </button>
+              </>
+            )}
+          </details>
           {details?.recipe.count !== undefined && details.recipe.count > 0 && (
             <p className="verified">
               {details.recipe.count.toLocaleString()} protected pixels verified
@@ -537,7 +626,9 @@ export function Editor({ item, items, close, refresh }: Props) {
             <button
               onClick={() => {
                 const parent = item.parents[0];
-                void refresh(parent);
+                void work(async () => {
+                  if (await draft.flush()) await refresh(parent);
+                });
               }}
             >
               Open source draft
@@ -551,13 +642,19 @@ export function Editor({ item, items, close, refresh }: Props) {
                   const parent = item.parents[0];
                   if (items.find((i) => i.id === parent)?.archived)
                     throw new Error("Restore the source from Archive first.");
+                  if (!(await draft.flush())) return;
+                  const current = await call("details", parent);
                   if (
                     !confirm(
-                      "Replace the source draft with this saved recipe? Existing branches and named selections stay intact.",
+                      "Use this recipe on the source? Its previous draft will be kept as a checkpoint.",
                     )
                   )
                     return;
-                  await call("draft", parent, { edit: details.recipe.edit });
+                  await call("draft", parent, {
+                    edit: details.recipe.edit,
+                    version: current.version,
+                    reuse: true,
+                  });
                   await refresh(parent);
                 })
               }
@@ -750,7 +847,7 @@ export function Editor({ item, items, close, refresh }: Props) {
                   disabled={!ready || busy || !input}
                   onClick={() =>
                     work(async () => {
-                      await queue.current;
+                      if (!(await draft.flush())) return;
                       const result = await call("apply", id, { edit });
                       await complete(result.child);
                     })

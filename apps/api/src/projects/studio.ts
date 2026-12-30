@@ -1,3 +1,9 @@
+import {
+  readDraft,
+  saveDraft,
+  checkpoint,
+  checkpoints,
+} from "../../../../packages/storage/src/drafts.ts";
 import { outbound } from "../../../../packages/storage/src/render.ts";
 import { generate } from "./comfy.ts";
 import type { DatabaseSync } from "node:sqlite";
@@ -140,16 +146,14 @@ export async function studio(
       return send(selections());
     }
     if (action === "details") {
-      const row = db
-        .prepare("SELECT draft FROM editor WHERE revision_id=?")
-        .get(id);
       const jobs = db
         .prepare(
           "SELECT id,state FROM submission WHERE source=? AND state IN ('sending','pending')",
         )
         .all(id);
       return send({
-        draft: row?.draft ? JSON.parse(String(row.draft)) : null,
+        ...readDraft(db, id),
+        checkpoints: checkpoints(db, id),
         recipe: source(db, id).recipe,
         jobs,
         selections: selections(),
@@ -168,12 +172,49 @@ export async function studio(
     }
     if (action === "poll")
       return send(await renderer.poll(db, id, z.uuid().parse(input.job)));
+    if (action === "restore") {
+      const snapshot = db
+        .prepare("SELECT draft FROM checkpoint WHERE id=? AND source=?")
+        .get(z.uuid().parse(input.checkpoint), id);
+      if (!snapshot) throw new Problem("Checkpoint unavailable.");
+      const result = saveDraft(
+        db,
+        id,
+        recipe.parse(JSON.parse(String(snapshot.draft))),
+        z.int().nonnegative().parse(input.version),
+        "Before restore",
+      );
+      return result
+        ? send(result)
+        : send(
+            {
+              error:
+                "Draft changed in another tab. Reopen the image before restoring.",
+            },
+            409,
+          );
+    }
     const edit = recipe.parse(input.edit);
+    if (action === "checkpoint") {
+      checkpoint(
+        db,
+        id,
+        z.string().trim().min(1).max(80).parse(input.name),
+        edit,
+      );
+      return send(checkpoints(db, id));
+    }
     if (action === "draft") {
-      db.prepare(
-        "INSERT INTO editor(revision_id,draft) VALUES (?,?) ON CONFLICT(revision_id) DO UPDATE SET draft=excluded.draft",
-      ).run(id, JSON.stringify(edit));
-      return send({});
+      const result = saveDraft(
+        db,
+        id,
+        edit,
+        z.int().nonnegative().parse(input.version),
+        input.reuse === true ? "Before recipe reuse" : undefined,
+      );
+      return result
+        ? send(result)
+        : send({ error: "Draft changed in another tab." }, 409);
     }
     if (action === "outbound") {
       const { original, mask } = await outbound(db, id, edit);

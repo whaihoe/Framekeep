@@ -1,3 +1,4 @@
+import { rememberView, savedView } from "./viewport.ts";
 import { Generate } from "./Generate.tsx";
 import { Editor } from "./Editor.tsx";
 import { api, call, type Item } from "./client.ts";
@@ -75,6 +76,7 @@ function Workspace() {
   );
   const input = useRef<HTMLInputElement>(null);
   const saves = useRef(Promise.resolve());
+  const [reload, setReload] = React.useState(0);
   const [selected, select] = React.useState("");
   const [generate, setGenerate] = React.useState(false);
   const [archive, setArchive] = React.useState(false);
@@ -153,6 +155,8 @@ function Workspace() {
     return () => window.removeEventListener("paste", paste);
   }, [busy, active, generate]);
   const shown = items.filter((i) => i.archived === archive);
+  const board = shown.map((item) => item.id).join(",");
+  const viewport = board ? savedView(archive, board) : undefined;
   const links = shown.flatMap((i) =>
     i.parents
       .filter((p) => shown.some((n) => n.id === p))
@@ -218,7 +222,8 @@ function Workspace() {
       )}{" "}
       {active && (
         <Editor
-          key={active.id}
+          key={active.id + reload}
+          reload={() => setReload((v) => v + 1)}
           item={active}
           items={items}
           close={() => {
@@ -276,7 +281,11 @@ function Workspace() {
           }}
           defaultNodes={items.length ? images : nodes}
           defaultEdges={items.length ? links : edges}
-          fitView
+          fitView={!viewport}
+          defaultViewport={viewport}
+          onMoveEnd={(_, view) => {
+            if (board) rememberView(archive, board, view);
+          }}
           fitViewOptions={fit}
           minZoom={0.05}
           nodesConnectable={false}
