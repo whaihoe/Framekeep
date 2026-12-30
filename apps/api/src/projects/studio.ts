@@ -1,4 +1,9 @@
 import {
+  contextFor,
+  decide,
+  cancelRequest,
+} from "../../../../packages/storage/src/direction.ts";
+import {
   polygonMask,
   parseOutline,
 } from "../../../../packages/storage/src/outline.ts";
@@ -121,6 +126,15 @@ export async function studio(
       chunks.push(chunk);
     }
     const input = JSON.parse(Buffer.concat(chunks).toString());
+    if (action === "direction") return send(contextFor(db));
+    if (action === "decision") {
+      decide(db, id, input);
+      return send({});
+    }
+    if (action === "cancel-request") {
+      cancelRequest(db, z.uuid().parse(input.request));
+      return send({});
+    }
     if (action === "projects") return send(projects(db));
     if (action === "new-project") {
       try {
@@ -163,7 +177,7 @@ export async function studio(
     if (action === "codex-result") {
       const result = db
         .prepare(
-          "SELECT revision.id AS child FROM job LEFT JOIN revision ON result_seq=seq WHERE request_id=? AND json_extract(command,'$.kind')='codex'",
+          "SELECT status,revision.id AS child FROM job LEFT JOIN revision ON result_seq=seq WHERE request_id=? AND json_extract(command,'$.kind')='codex'",
         )
         .get(z.uuid().parse(input.request));
       return send(result ?? {});

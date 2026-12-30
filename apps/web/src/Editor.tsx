@@ -1,3 +1,4 @@
+import { Direction } from "./Direction.tsx";
 import { Inspect } from "./Inspect.tsx";
 import { Corners, ScreenSettings } from "./Screen.tsx";
 import { defaultScreen } from "../../../packages/pixels/src/screen.ts";
@@ -657,6 +658,7 @@ export function Editor({
               </>
             )}
           </details>
+          <Direction id={id} />
           {details?.recipe.count !== undefined && details.recipe.count > 0 && (
             <p className="verified">
               {details.recipe.count.toLocaleString()} protected pixels verified

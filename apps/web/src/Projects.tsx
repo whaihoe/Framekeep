@@ -1,3 +1,4 @@
+import { Requests } from "./Direction.tsx";
 import React, { useEffect, useRef, useState } from "react";
 import { call, workspace } from "./client.ts";
 export function Projects() {
@@ -49,6 +50,7 @@ export function Projects() {
             </button>
           ))}
         </div>
+        <Requests />
         <form
           onSubmit={async (e) => {
             e.preventDefault();

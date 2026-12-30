@@ -1,0 +1,63 @@
+import type { DatabaseSync } from "node:sqlite";
+import { z } from "zod";
+import { Problem } from "./problem.ts";
+
+export const decision = z.object({
+  state: z.enum(["undecided", "approved", "rejected", "reusable"]),
+  note: z.string().trim().max(500),
+  active: z.boolean(),
+});
+export function contextFor(db: DatabaseSync) {
+  const active = db
+    .prepare("SELECT value FROM settings WHERE name='direction'")
+    .get()?.value;
+  const decisions = db
+    .prepare(
+      "SELECT id,title,value FROM revision JOIN settings ON name='decision:'||id",
+    )
+    .all()
+    .map(({ id, title, value }) => ({
+      id,
+      title,
+      ...JSON.parse(String(value)),
+    }));
+  const requests = db
+    .prepare(
+      "SELECT request_id AS request,status,json_extract(command,'$.parent') AS parent,json_extract(command,'$.prompt') AS prompt FROM job WHERE json_extract(command,'$.kind')='codex' AND status IN ('queued','failed') ORDER BY rowid DESC",
+    )
+    .all();
+  return { active, decisions, requests };
+}
+export function decide(db: DatabaseSync, id: string, input: unknown) {
+  const { state, note, active } = decision.parse(input);
+  if (!db.prepare("SELECT 1 FROM revision WHERE id=?").get(id))
+    throw new Problem("Unknown image.");
+  if (active && state === "rejected")
+    throw new Problem(
+      "Choose a different direction before rejecting this image.",
+    );
+  const save = db.prepare("INSERT OR REPLACE INTO settings VALUES (?,?)");
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    save.run("decision:" + id, JSON.stringify({ state, note }));
+    if (active) save.run("direction", id);
+    else
+      db.prepare("DELETE FROM settings WHERE name='direction' AND value=?").run(
+        id,
+      );
+    db.exec("COMMIT");
+  } catch (e) {
+    db.exec("ROLLBACK");
+    throw e;
+  }
+}
+export function cancelRequest(db: DatabaseSync, request: string) {
+  if (
+    !db
+      .prepare(
+        "UPDATE job SET status='cancelled' WHERE request_id=? AND json_extract(command,'$.kind')='codex' AND status IN ('queued','failed')",
+      )
+      .run(request).changes
+  )
+    throw new Problem("Request no longer open.");
+}

@@ -1,3 +1,4 @@
+import { decide } from "../packages/storage/src/direction.ts";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -161,6 +162,34 @@ test("opt-in MCP edits resolve named masks, retain both parents and deduplicate 
   };
   const create = async () =>
     client.callTool({ name: "create_local_branch", arguments: args });
+  decide(db, source, {
+    state: "reusable",
+    active: true,
+    note: "Reuse this capture",
+  });
+  const ctx = await client.callTool({ name: "project_context" });
+  assert.match(JSON.stringify(ctx.content), /Reuse this capture/);
+  for (const [name, input] of [
+    [
+      "save_selection",
+      {
+        id: source,
+        points: [
+          { x: 0, y: 0 },
+          { x: 1, y: 0 },
+          { x: 0, y: 1 },
+        ],
+        outside: true,
+        label: "Background",
+      },
+    ],
+    ["export_revision", { id: other }],
+    ["create_local_branch", { ...args, preview: true }],
+  ] as const) {
+    const result = await client.callTool({ name, arguments: input });
+    assert.ok(!result.isError, JSON.stringify(result.content));
+  }
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM revision").get()!.n, 2);
   const initial = await create();
   assert.ok(!initial.isError, JSON.stringify(initial.content));
   assert.deepEqual(

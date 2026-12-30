@@ -101,6 +101,19 @@ test("Codex publication stays in the output folder and applies a frozen selectio
   });
   assert.ok(!aligned.isError);
   assert.equal(list(db).length, 1);
+  const closed = randomUUID();
+  db.prepare(
+    "INSERT INTO job(request_id,command,status) VALUES (?,?,'queued')",
+  ).run(closed, JSON.stringify({ kind: "codex", parent }));
+  assert.ok(
+    !(
+      await client.callTool({
+        name: "close_codex_request",
+        arguments: { request: closed },
+      })
+    ).isError,
+  );
+  assert.ok((await publish("ok.png", closed)).isError);
   const first = await publish("ok.png");
   assert.ok(!first.isError);
   assert.deepEqual(await publish("ok.png"), first);
