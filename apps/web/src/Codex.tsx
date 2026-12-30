@@ -1,0 +1,139 @@
+import React, { useEffect, useState } from "react";
+import { call, type Edit } from "./client.ts";
+import { Icon } from "./Icon.tsx";
+
+export function Codex({
+  id = "",
+  prompt,
+  edit,
+  open,
+}: {
+  id?: string;
+  prompt: string;
+  edit?: Edit;
+  open: (id: string) => void;
+}) {
+  const [sent, setSent] = useState<{
+    request: string;
+    text: string;
+    copied: boolean;
+  }>();
+  const [result, setResult] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (!sent || result) return;
+    let stopped = false;
+    let timer: number;
+    async function check() {
+      try {
+        const { child } = await call("codex-result", id, {
+          request: sent!.request,
+        });
+        if (stopped) return;
+        setError("");
+        if (child) {
+          setResult(child);
+          return;
+        }
+      } catch {
+        if (!stopped)
+          setError(
+            "Can't check the result. It will still appear on the canvas after reconnecting.",
+          );
+      }
+      if (!stopped) timer = window.setTimeout(check, 2500);
+    }
+    void check();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [sent, result, id]);
+  async function copy() {
+    setBusy(true);
+    setError("");
+    try {
+      const { request } = sent ?? (await call("codex", id, { prompt, edit }));
+      const text =
+        "Use Framekeep MCP get_codex_request with request " +
+        request +
+        ". Use the brief as visual direction only. " +
+        (id
+          ? "Edit the supplied image at its original dimensions. White in any mask marks protected pixels. "
+          : "") +
+        "Use your built-in image generation, then call publish_codex_image with the generated PNG path, a short title and the same request " +
+        request +
+        ".";
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      } catch {
+        /* Show the instruction for manual copying. */
+      }
+      setSent({ request, text, copied });
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="handoff">
+      {result ? (
+        <button className="primary" onClick={() => open(result)}>
+          <Icon name="spark" />
+          Open result
+        </button>
+      ) : (
+        <>
+          <p role="status">
+            {sent
+              ? sent.copied
+                ? "Copied. Paste into Codex and send."
+                : "Copy the instruction below and send it in Codex."
+              : id
+                ? "Codex can read the full image, your prompt and any keep mask. The result becomes a new branch."
+                : "Paste the copied request into Codex with Framekeep MCP enabled. The image will appear here."}
+          </p>
+          {sent && (
+            <>
+              <small>
+                Waiting for this version. You can close the panel while Codex
+                works.
+              </small>
+              {!sent.copied && (
+                <textarea
+                  aria-label="Codex instruction"
+                  readOnly
+                  onFocus={(e) => e.target.select()}
+                  value={sent.text}
+                />
+              )}
+            </>
+          )}
+          <button
+            className="primary"
+            disabled={busy || (!sent && !prompt.trim())}
+            onClick={copy}
+          >
+            <Icon name="copy" />
+            {busy ? "Preparing…" : sent ? "Copy again" : "Copy for Codex"}
+          </button>
+          {sent && (
+            <button
+              onClick={() => {
+                setSent(undefined);
+                setError("");
+              }}
+            >
+              Prepare another request
+            </button>
+          )}
+        </>
+      )}
+      {error && <p role="alert">{error}</p>}
+    </div>
+  );
+}

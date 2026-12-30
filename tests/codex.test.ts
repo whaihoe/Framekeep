@@ -1,0 +1,97 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { randomUUID } from "node:crypto";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import sharp from "sharp";
+import {
+  openProject,
+  list,
+  addImage,
+} from "../packages/storage/src/project.ts";
+import { decode, source } from "../packages/storage/src/render.ts";
+
+test("Codex publication stays in the output folder and applies a frozen selection exactly once", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "framekeep-codex-"));
+  const file = join(dir, "test.sqlite");
+  const db = openProject(file);
+  const client = new Client({ name: "test", version: "1" });
+  t.after(async () => {
+    await client.close();
+    db.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const outputs = join(dir, "generated_images");
+  mkdirSync(outputs);
+  await client.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: [
+        "--import",
+        "tsx",
+        "apps/mcp/src/main.ts",
+        "--project",
+        "--codex-images",
+      ],
+      env: { FRAMEKEEP_PROJECT_FILE: file, CODEX_HOME: dir },
+    }),
+  );
+  const png = (background: string, width = 2) =>
+    sharp({ create: { width, height: 1, channels: 4, background } })
+      .png()
+      .toBuffer();
+  const parent = await addImage(db, "original", await png("red"));
+  const mask = await sharp(Buffer.from([0, 0, 0, 255, 0, 0, 0, 0]), {
+    raw: { width: 2, height: 1, channels: 4 },
+  })
+    .png()
+    .toBuffer();
+  const request = randomUUID();
+  const edit = {
+    mode: "ai",
+    mask: mask.toString("base64"),
+    prompt: "Paint blue",
+  };
+  db.prepare(
+    "INSERT INTO job(request_id,command,status) VALUES (?,?,'queued')",
+  ).run(
+    request,
+    JSON.stringify({ kind: "codex", parent, edit, prompt: edit.prompt }),
+  );
+  const brief = await client.callTool({
+    name: "get_codex_request",
+    arguments: { request },
+  });
+  assert.equal((brief.content as unknown[]).length, 3);
+  const publish = (file: string, id = request) =>
+    client.callTool({
+      name: "publish_codex_image",
+      arguments: { request: id, file, title: "New sky" },
+    });
+  writeFileSync(join(dir, "outside.png"), await png("blue"));
+  writeFileSync(join(outputs, "bad.png"), "invalid");
+  writeFileSync(join(outputs, "wrong.png"), await png("blue", 1));
+  writeFileSync(join(outputs, "ok.png"), await png("blue"));
+  for (const name of [
+    "../outside.png",
+    join(dir, "outside.png"),
+    "bad.png",
+    "wrong.png",
+  ])
+    assert.ok((await publish(name)).isError);
+  assert.ok((await publish("ok.png", randomUUID())).isError);
+  assert.equal(list(db).length, 1);
+  const first = await publish("ok.png");
+  assert.ok(!first.isError);
+  assert.deepEqual(await publish("ok.png"), first);
+  const rows = list(db);
+  assert.equal(rows.length, 2);
+  assert.deepEqual(rows[1].parents, [parent]);
+  assert.deepEqual(
+    Array.from((await decode(source(db, String(rows[1].id)).bytes)).rgba),
+    [255, 0, 0, 255, 0, 0, 255, 255],
+  );
+});

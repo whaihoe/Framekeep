@@ -4,7 +4,11 @@ import {
   checkpoint,
   checkpoints,
 } from "../../../../packages/storage/src/drafts.ts";
-import { outbound } from "../../../../packages/storage/src/render.ts";
+import {
+  outbound,
+  decode,
+  maskFor,
+} from "../../../../packages/storage/src/render.ts";
 import { generate } from "./comfy.ts";
 import type { DatabaseSync } from "node:sqlite";
 import type { IncomingMessage, ServerResponse } from "node:http";
@@ -61,6 +65,16 @@ export async function studio(
           "framekeep=" + key + "; Path=/api/images; HttpOnly; SameSite=Lax",
         );
       }
+      if (session && sessions.has(sid!) && url.searchParams.has("after")) {
+        const latest =
+          db.prepare("SELECT id FROM revision ORDER BY seq DESC LIMIT 1").get()
+            ?.id ?? "";
+        if (latest === url.searchParams.get("after")) {
+          res.statusCode = 204;
+          res.end();
+          return;
+        }
+      }
       return send(list(db, true));
     }
     if (!session || Date.now() - session.seen > 8 * 3600000)
@@ -99,6 +113,42 @@ export async function studio(
       chunks.push(chunk);
     }
     const input = JSON.parse(Buffer.concat(chunks).toString());
+    if (action === "codex") {
+      const prompt = z.string().trim().min(1).max(2000).parse(input.prompt);
+      const request = randomUUID();
+      let edit;
+      if (id) {
+        const data = recipe.parse(input.edit);
+        if (data.mode !== "ai") throw new Problem("Choose AI edit first.");
+        const frame = await decode(source(db, id).bytes);
+        const keep = await maskFor(data, frame);
+        if (!keep.includes(0))
+          throw new Problem("Leave part of the image open to edit.");
+        if (keep.includes(255))
+          edit = {
+            ...data,
+            prompt,
+            second: undefined,
+            secondName: undefined,
+            other: "",
+          };
+      }
+      db.prepare(
+        "INSERT INTO job(request_id,command,status) VALUES (?,?,'queued')",
+      ).run(
+        request,
+        JSON.stringify({ kind: "codex", prompt, parent: id, edit }),
+      );
+      return send({ request });
+    }
+    if (action === "codex-result") {
+      const result = db
+        .prepare(
+          "SELECT revision.id AS child FROM job LEFT JOIN revision ON result_seq=seq WHERE request_id=? AND json_extract(command,'$.kind')='codex'",
+        )
+        .get(z.uuid().parse(input.request));
+      return send(result ?? {});
+    }
     if (action === "generate") return send(await generate(db, input));
     if (action === "recent")
       return send({

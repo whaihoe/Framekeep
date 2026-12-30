@@ -1,3 +1,4 @@
+import { Icon } from "./Icon.tsx";
 import { rememberView, savedView } from "./viewport.ts";
 import { Generate } from "./Generate.tsx";
 import { Editor } from "./Editor.tsx";
@@ -7,6 +8,7 @@ import { createRoot } from "react-dom/client";
 import { ReactFlow, Background, Controls, Position } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import "./style.css";
+import "./canvas.css";
 import { frames, revisions } from "../../../packages/workspace/src/example.ts";
 
 function Artwork({ id }: { id: string }) {
@@ -27,44 +29,57 @@ function Artwork({ id }: { id: string }) {
   }, [frame]);
   return <canvas ref={ref} width={frame.width} height={frame.height} />;
 }
-const compact = window.matchMedia("(max-width: 600px)").matches;
-const nodes = revisions.map(({ id, title, parents }, index) => ({
-  id,
-  position: compact
-    ? parents.length
-      ? { x: 48, y: 215 }
-      : { x: index * 195, y: 0 }
-    : parents.length
-      ? { x: 410, y: 125 }
-      : { x: 0, y: index * 250 },
-  sourcePosition: compact ? Position.Bottom : Position.Right,
-  targetPosition: compact ? Position.Top : Position.Left,
-  type: parents.length ? "output" : "input",
-  data: {
-    label: (
-      <>
-        <Artwork id={id} />
-        <strong>{title}</strong>
-      </>
-    ),
-  },
-  style: {
-    width: compact ? (parents.length ? 270 : 170) : 290,
-    padding: 6,
-    borderRadius: 14,
-  },
-}));
+const media = window.matchMedia("(max-width: 600px)");
+function demo(compact: boolean) {
+  const nodes = revisions.map(({ id, title, parents }, index) => ({
+    id,
+    position: compact
+      ? parents.length
+        ? { x: 48, y: 215 }
+        : { x: index * 195, y: 0 }
+      : parents.length
+        ? { x: 410, y: 125 }
+        : { x: 0, y: index * 250 },
+    sourcePosition: compact ? Position.Bottom : Position.Right,
+    targetPosition: compact ? Position.Top : Position.Left,
+    type: parents.length ? "output" : "input",
+    data: {
+      label: (
+        <>
+          <Artwork id={id} />
+          <strong>{title}</strong>
+          <small>
+            {parents.length ? "Combined image" : "Source " + (index + 1)}
+          </small>
+        </>
+      ),
+    },
+    style: {
+      width: compact ? (parents.length ? 270 : 170) : 290,
+      padding: 6,
+      borderRadius: 18,
+    },
+  }));
+  return nodes;
+}
 const edges = revisions.flatMap(({ id, parents }) =>
   parents.map((source) => ({
     id: source + "-" + id,
     source,
     target: id,
-    style: { stroke: "#a7aaa8", strokeWidth: 2 },
+    style: { stroke: "#789e91", strokeWidth: 2 },
   })),
 );
-const fit = { padding: compact ? 20 : 48, maxZoom: 1.2 };
 
 function Workspace() {
+  const [compact, setCompact] = React.useState(media.matches);
+  useEffect(() => {
+    const resize = () => setCompact(media.matches);
+    media.addEventListener("change", resize);
+    return () => media.removeEventListener("change", resize);
+  }, []);
+  const nodes = React.useMemo(() => demo(compact), [compact]);
+  const fit = { padding: compact ? 20 : 78, maxZoom: 1.2 };
   const [items, setItems] = React.useState<Item[]>([]);
   const [busy, setBusy] = React.useState(import.meta.env.DEV);
   const [error, setError] = React.useState(
@@ -76,34 +91,78 @@ function Workspace() {
   );
   const input = useRef<HTMLInputElement>(null);
   const saves = useRef(Promise.resolve());
+  const revision = useRef(0);
+  const last = useRef("");
+  const polling = useRef(false);
+  const [arrival, notify] = React.useState<Item>();
+  useEffect(() => {
+    if (!arrival) return;
+    const timer = setTimeout(() => notify(undefined), 7000);
+    return () => clearTimeout(timer);
+  }, [arrival]);
+
   const [reload, setReload] = React.useState(0);
   const [selected, select] = React.useState("");
   const [generate, setGenerate] = React.useState(false);
+  const [gallery, setGallery] = React.useState(false);
   const [archive, setArchive] = React.useState(false);
   const active = items.find((i) => i.id === selected && !i.archived);
-  async function refresh(next?: string) {
+  async function refresh(next?: string, background = false, poll = false) {
+    if (background && polling.current) return;
+    if (background) polling.current = true;
+    const current = ++revision.current;
     try {
       await saves.current;
-      const response = await fetch(api + "workspace");
+      const response = await fetch(
+        api +
+          "workspace" +
+          (poll ? "?after=" + encodeURIComponent(last.current) : ""),
+      );
+      if (response.status === 204) return;
       if (!response.ok) throw Error();
-      setItems(await response.json());
+      const list: Item[] = await response.json();
+      if (current !== revision.current) return;
+      const latest = list.at(-1);
+      if (
+        background &&
+        latest &&
+        !latest.archived &&
+        latest.id !== last.current
+      )
+        notify(latest);
+      last.current = latest?.id ?? "";
+      setItems((prev) =>
+        JSON.stringify(prev) === JSON.stringify(list) ? prev : list,
+      );
       if (next) select(next);
     } catch {
       setError(
         "Could not read your project. Check the local server and reload.",
       );
     } finally {
-      setBusy(false);
+      if (background) polling.current = false;
+      else setBusy(false);
     }
   }
   useEffect(() => {
     if (!import.meta.env.DEV) return;
-    void refresh();
-    const reload = () => {
-      if (!document.querySelector("dialog[open]")) void refresh();
+    const reload = (event?: Event) => {
+      if (
+        !document.hidden &&
+        !document.querySelector("dialog[open], .react-flow__node.dragging") &&
+        !busy
+      )
+        void refresh(undefined, true, !event);
     };
     window.addEventListener("focus", reload);
-    return () => window.removeEventListener("focus", reload);
+    const timer = setInterval(reload, 3000);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", reload);
+    };
+  }, [busy]);
+  useEffect(() => {
+    if (import.meta.env.DEV) void refresh();
   }, []);
   async function upload(files: File[]) {
     if (!files.length) return;
@@ -188,6 +247,7 @@ function Workspace() {
               } else select(id);
             }}
           >
+            {!archive && !waiting && <Icon name="edit" />}
             {archive
               ? "Restore"
               : waiting
@@ -234,7 +294,22 @@ function Workspace() {
         />
       )}
       <header>
-        <h1>Framekeep</h1>
+        <h1>
+          <i>
+            <Icon name="mark" />
+          </i>
+          Framekeep
+        </h1>
+        <div className="switch">
+          <button aria-pressed={!gallery} onClick={() => setGallery(false)}>
+            <Icon name="tree" />
+            Canvas
+          </button>
+          <button aria-pressed={gallery} onClick={() => setGallery(true)}>
+            <Icon name="grid" />
+            Gallery
+          </button>
+        </div>
         {import.meta.env.DEV && (
           <>
             <input
@@ -251,18 +326,24 @@ function Workspace() {
             />
             <nav>
               <button
-                className="minor"
+                className="create"
                 disabled={busy}
                 onClick={() => setGenerate(true)}
               >
+                <Icon name="spark" />
                 Generate
               </button>
               {(archive || items.some((i) => i.archived)) && (
                 <button className="minor" onClick={() => setArchive(!archive)}>
-                  {archive ? "Canvas" : "Archive"}
+                  {archive ? "Back to project" : "Archive"}
                 </button>
               )}
-              <button disabled={busy} onClick={() => input.current?.click()}>
+              <button
+                className="minor upload"
+                disabled={busy}
+                onClick={() => input.current?.click()}
+              >
+                <Icon name="upload" />
                 {busy ? "Loading…" : "Import PNG"}
               </button>
             </nav>
@@ -271,61 +352,108 @@ function Workspace() {
         {error && <div role="alert">{error}</div>}
       </header>
       <section>
-        <ReactFlow<import("@xyflow/react").Node>
-          key={JSON.stringify([
-            archive,
-            shown.map((i) => [i.id, i.title, i.waiting]),
-          ])}
-          onNodeDoubleClick={(_, node) => {
-            if (items.length && !archive) select(node.id);
-          }}
-          defaultNodes={items.length ? images : nodes}
-          defaultEdges={items.length ? links : edges}
-          fitView={!viewport}
-          defaultViewport={viewport}
-          onMoveEnd={(_, view) => {
-            if (board) rememberView(archive, board, view);
-          }}
-          fitViewOptions={fit}
-          minZoom={0.05}
-          nodesConnectable={false}
-          deleteKeyCode={null}
-          onNodesChange={(changes) => {
-            if (!items.length) return;
-            for (const change of changes) {
-              if (
-                change.type !== "position" ||
-                change.dragging ||
-                !change.position
-              )
-                continue;
-              const { id, position } = change;
-              saves.current = saves.current
-                .then(async () => {
-                  const response = await fetch(api + id, {
-                    method: "PATCH",
-                    keepalive: true,
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(position),
-                  });
-                  if (!response.ok) throw Error();
-                })
-                .catch(() =>
-                  setError(
-                    "Position not saved. Check the server and move the image again.",
+        {arrival && (
+          <div className="arrival" role="status">
+            <img src={api + arrival.id} alt="" />
+            <span>{arrival.title}</span>
+            <button
+              onClick={() => {
+                setArchive(false);
+                select(arrival.id);
+                notify(undefined);
+              }}
+            >
+              Open
+            </button>
+          </div>
+        )}
+        <div className="context">
+          <b>
+            {archive
+              ? "Archive"
+              : items.length
+                ? "Local project"
+                : "Example project"}
+          </b>
+          <span>
+            {items.length
+              ? shown.length === 1
+                ? "1 image"
+                : shown.length + " images"
+              : "Two sources, one merge"}
+          </span>
+        </div>
+        {!shown.length && items.length > 0 ? (
+          <p className="empty">No images here yet.</p>
+        ) : gallery ? (
+          <div className="gallery">
+            {(items.length ? images : nodes).map((node) => (
+              <article key={node.id}>{node.data.label}</article>
+            ))}
+          </div>
+        ) : (
+          <ReactFlow<import("@xyflow/react").Node>
+            key={JSON.stringify([
+              archive,
+              compact,
+              shown.map((i) => [i.id, i.title, i.waiting]),
+            ])}
+            onNodeDoubleClick={(_, node) => {
+              if (items.length && !archive) select(node.id);
+            }}
+            defaultNodes={items.length ? images : nodes}
+            defaultEdges={items.length ? links : edges}
+            fitView={!viewport}
+            defaultViewport={viewport}
+            onMoveEnd={(_, view) => {
+              if (board) rememberView(archive, board, view);
+            }}
+            fitViewOptions={fit}
+            minZoom={0.05}
+            nodesConnectable={false}
+            deleteKeyCode={null}
+            onNodesChange={(changes) => {
+              if (!items.length) return;
+              for (const change of changes) {
+                if (
+                  change.type !== "position" ||
+                  change.dragging ||
+                  !change.position
+                )
+                  continue;
+                const { id, position } = change;
+                setItems((prev) =>
+                  prev.map((item) =>
+                    item.id === id ? { ...item, position } : item,
                   ),
                 );
-            }
-          }}
-        >
-          <Background color="#dedfdd" gap={24} />
-          <Controls
-            position="bottom-center"
-            orientation="horizontal"
-            showInteractive={false}
-            fitViewOptions={fit}
-          />
-        </ReactFlow>
+                saves.current = saves.current
+                  .then(async () => {
+                    const response = await fetch(api + id, {
+                      method: "PATCH",
+                      keepalive: true,
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify(position),
+                    });
+                    if (!response.ok) throw Error();
+                  })
+                  .catch(() =>
+                    setError(
+                      "Position not saved. Check the server and move the image again.",
+                    ),
+                  );
+              }
+            }}
+          >
+            <Background color="#c9ceca" gap={21} size={1.25} />
+            <Controls
+              position="bottom-center"
+              orientation="horizontal"
+              showInteractive={false}
+              fitViewOptions={fit}
+            />
+          </ReactFlow>
+        )}
       </section>
     </main>
   );

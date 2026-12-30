@@ -39,7 +39,7 @@ Local editing needs no account. Use only a trusted local machine. The server kee
 
 | Action | What leaves the device | Billing |
 | --- | --- | --- |
-| **Generate** on the canvas | A prompt sent through Comfy Router to Nano Banana 2 for a square image. The workspace key authenticates that request. | Confirm one paid request using [Comfy credits](https://docs.comfy.org/development/comfy-router/api). Check pricing and any unresolved requests first. |
+| **Generate → Comfy Router** on the canvas | A prompt sent through Comfy Router to Nano Banana 2 for a square image. The workspace key authenticates that request. | Confirm one paid request using [Comfy credits](https://docs.comfy.org/development/comfy-router/api). Check pricing and any unresolved requests first. |
 | **AI edit → ChatGPT assistant** | Sign in through the browser. Send the instruction and optionally one small preview. Review the proposed wording before using it. | [Eligible ChatGPT plan](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations) usage for assistance only. No image generation on this connection. |
 | **AI edit → Ideogram** | View the input and mask locally first. Even the quote sends the full normalized source, mask and prompt. A protected region is still shared. | Use an [Ideogram workspace key](https://docs.ideogram.ai/plans-and-billing/ideogram-api). Review the quote and confirm the paid edit separately. Purchased credits may be used. |
 
@@ -65,6 +65,23 @@ Try “List the revisions, then show me the merged image and identify both paren
 To inspect imports, start the web app first, then append `"--project"` after the main.ts path in the client args and restart the client. Only enable this for a trusted client. It can read all imported names, IDs, saved positions and PNG previews up to 640 pixels on the longest side. It may send those results to its model. Ask it to list the tree again after a move. This includes archived items. Project mode alone cannot retrieve original file bytes or edit the project.
 
 To allow local editing, add both `"--project"` and `"--local-edits"`. This grants the client access to selection names and IDs through `list_selections` and permission to create branches through `create_local_branch`. For example, ask it to merge a saved label selection from one image with a second source. Reuse the same request UUID when retrying. The tools cannot make paid requests. Refocus or reload the canvas to see the result.
+
+## Bring images back from Codex
+
+Use a trusted local Codex client with image generation enabled. From the repository root with Node 24, register the server once. The following command works in macOS Terminal and Windows PowerShell with the Codex CLI on PATH. Check for an existing entry with `codex mcp get framekeep` before adding one.
+
+```sh
+codex mcp add framekeep -- node "$PWD/node_modules/tsx/dist/cli.mjs" "$PWD/apps/mcp/src/main.ts" --project --codex-images
+```
+
+Start a fresh Codex chat. Keep this checkout on a compatible branch and run `npm run dev` to see the canvas. Remove the user-wide connection with `codex mcp remove framekeep` when you no longer want it.
+
+1. In **Generate → Codex**, describe the scene and choose **Copy for Codex**. Paste and send the instruction in Codex. You can also start in Codex by asking it to generate a PNG and use Framekeep's `publish_codex_image` for a standalone image.
+2. Choose **Open result** or return to the canvas. Use **Gallery** to browse images without changing the canvas layout.
+3. Open **Edit → AI edit**, describe the change and optionally paint a region to keep. Copy and send a new request. Each copied request freezes that version of the prompt, source and mask. Later changes stay in your draft. Sending the same request ID again returns the saved result.
+4. For a painted selection the new PNG must match the original dimensions. Framekeep restores and checks those pixels before saving a child. If the size differs, publish a matching PNG with the same request ID. The original stays intact.
+
+The connection includes project previews. Anyone with the tool and a copied request ID can retrieve its prompt and any full source and mask via `get_codex_request`. Keep these IDs private. Requests remain in the project database. Publishing reads a named PNG inside `$CODEX_HOME/generated_images` (default `~/.codex/generated_images`) on this computer. It uses the import size limits. The browser cannot start a Codex turn. Generation happens in Codex and depends on your account and client. Framekeep does not use your ChatGPT sign-in to pay for image generation.
 
 ## Project map
 

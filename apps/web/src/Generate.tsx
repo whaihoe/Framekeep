@@ -1,8 +1,11 @@
+import { Codex } from "./Codex.tsx";
+import { Icon } from "./Icon.tsx";
 import React, { useEffect, useRef, useState } from "react";
 import { call } from "./client.ts";
 
 export function Generate({ done }: { done: (child?: string) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [codex, setCodex] = useState(true);
   const [prompt, setPrompt] = useState("");
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
@@ -47,8 +50,26 @@ export function Generate({ done }: { done: (child?: string) => void }) {
         if (!busy) done();
       }}
     >
-      <h2>Generate an image</h2>
-      <p>Comfy Router · Nano Banana 2 · Square</p>
+      <h2>
+        <Icon name="spark" /> Generate an image
+      </h2>
+      <div className="switch">
+        <button
+          disabled={busy}
+          aria-pressed={codex}
+          onClick={() => setCodex(true)}
+        >
+          Codex
+        </button>
+        <button
+          disabled={busy}
+          aria-pressed={!codex}
+          onClick={() => setCodex(false)}
+        >
+          Comfy Router
+        </button>
+      </div>
+      {!codex && <p>Comfy Router · Nano Banana 2 · Square</p>}
       <textarea
         placeholder="Describe the scene…"
         aria-label="Scene"
@@ -60,52 +81,63 @@ export function Generate({ done }: { done: (child?: string) => void }) {
           setConfirmed(false);
         }}
       />
-      <input
-        type="password"
-        disabled={busy}
-        placeholder="Comfy workspace API key"
-        aria-label="Comfy workspace API key"
-        autoComplete="off"
-        value={key}
-        onChange={(e) => {
-          setKey(e.target.value);
-          setConfirmed(false);
-        }}
-      />
-      <p>
-        Only the prompt goes to the renderer. Your key is used for this request.
-        Check{" "}
-        <a
-          target="_blank"
-          rel="noreferrer"
-          href="https://router.comfy.org/pricing"
-        >
-          current pricing
-        </a>{" "}
-        before confirming.
-      </p>
-      {warning && <p role="alert">{warning}</p>}
-      <label>
-        <input
-          type="checkbox"
-          disabled={busy}
-          checked={confirmed}
-          onChange={(e) => setConfirmed(e.target.checked)}
-        />{" "}
-        Spend workspace credits on one generation
-      </label>
-      <div className="row">
-        <button disabled={busy} onClick={() => done()}>
-          Cancel
-        </button>
-        <button
-          className="primary"
-          disabled={!confirmed || !key.trim() || !prompt.trim() || busy}
-          onClick={submit}
-        >
-          {busy ? "Generating…" : "Generate"}
-        </button>
-      </div>
+      {codex ? (
+        <>
+          <Codex prompt={prompt} open={done} />
+          <button className="cancel" onClick={() => done()}>
+            Close
+          </button>
+        </>
+      ) : (
+        <>
+          <input
+            type="password"
+            disabled={busy}
+            placeholder="Comfy workspace API key"
+            aria-label="Comfy workspace API key"
+            autoComplete="off"
+            value={key}
+            onChange={(e) => {
+              setKey(e.target.value);
+              setConfirmed(false);
+            }}
+          />
+          <p>
+            Only the prompt goes to the renderer. Your key is used for this
+            request. Check{" "}
+            <a
+              target="_blank"
+              rel="noreferrer"
+              href="https://router.comfy.org/pricing"
+            >
+              current pricing
+            </a>{" "}
+            before confirming.
+          </p>
+          {warning && <p role="alert">{warning}</p>}
+          <label>
+            <input
+              type="checkbox"
+              disabled={busy}
+              checked={confirmed}
+              onChange={(e) => setConfirmed(e.target.checked)}
+            />{" "}
+            Spend workspace credits on one generation
+          </label>
+          <div className="row">
+            <button disabled={busy} onClick={() => done()}>
+              Cancel
+            </button>
+            <button
+              className="primary"
+              disabled={!confirmed || !key.trim() || !prompt.trim() || busy}
+              onClick={submit}
+            >
+              {busy ? "Generating…" : "Generate"}
+            </button>
+          </div>
+        </>
+      )}
     </dialog>
   );
 }

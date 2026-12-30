@@ -118,9 +118,13 @@ export function insertRevision(
       generation &&
       !db
         .prepare(
-          "UPDATE job SET status='succeeded',result_seq=? WHERE request_id=? AND status='running'",
+          "UPDATE job SET status='succeeded',result_seq=? WHERE request_id=? AND status=?",
         )
-        .run(seq, generation).changes
+        .run(
+          seq,
+          generation,
+          "kind" in recipe && recipe.kind === "codex" ? "queued" : "running",
+        ).changes
     )
       throw Error("Already processed");
     const x = db
@@ -149,7 +153,7 @@ export function insertRevision(
   }
 }
 
-async function decodePng(bytes: Buffer) {
+export async function decodePng(bytes: Buffer) {
   // Some PNG decoders only report the first frame of an animation.
   for (
     let offset = 8;

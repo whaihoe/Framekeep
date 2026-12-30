@@ -73,7 +73,11 @@ export async function outbound(db: DatabaseSync, id: string, edit: Edit) {
   })
     .png()
     .toBuffer();
-  return { original, mask };
+  return {
+    original,
+    mask,
+    requiredSize: { width: frame.width, height: frame.height },
+  };
 }
 async function place(base: Frame, asset: Uint8Array, edit: Edit) {
   const { width, height } = base;

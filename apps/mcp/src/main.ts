@@ -1,3 +1,5 @@
+import { registerCodex } from "./codex.ts";
+
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import sharp from "sharp";
@@ -9,9 +11,10 @@ import {
   openProject,
   preview,
 } from "../../../packages/storage/src/project.ts";
+const publish = process.argv.includes("--codex-images");
 const canEdit = process.argv.includes("--local-edits");
 const project = process.argv.includes("--project")
-  ? openProject(undefined, !canEdit)
+  ? openProject(undefined, !canEdit && !publish)
   : null;
 const server = new McpServer({ name: "framekeep", version: "0.1.0" });
 server.registerTool(
@@ -173,6 +176,7 @@ function registerEdits(db: DatabaseSync) {
     },
   );
 }
+if (project && publish) registerCodex(server, project);
 if (project && canEdit) registerEdits(project);
 
 await server.connect(new StdioServerTransport());

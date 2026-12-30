@@ -1,3 +1,4 @@
+import { Codex } from "./Codex.tsx";
 import React, { useState, useEffect } from "react";
 import { call, type Edit } from "./client.ts";
 type Props = {
@@ -93,6 +94,10 @@ export function Connections({
           change({ prompt: e.target.value });
         }}
       />
+      <div className="codex-box">
+        <b>Codex</b>
+        <Codex id={id} prompt={edit.prompt} edit={edit} open={complete} />
+      </div>
       <details>
         <summary>ChatGPT assistant</summary>
         <p>
