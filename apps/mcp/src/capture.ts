@@ -61,11 +61,18 @@ try {
   const catalog = library(openProject());
   const db = catalog.get(workspace);
   try {
-    const id = await addImage(
-      db,
-      url.hostname + " · " + width + " × " + height,
-      bytes,
-    );
+    const existing = db
+      .prepare(
+        "SELECT id FROM revision JOIN image_data ON asset_id=image_id LEFT JOIN editor ON revision_id=id WHERE original=? AND coalesce(archived,0)=0 AND NOT EXISTS(SELECT 1 FROM settings WHERE name='next:'||id) LIMIT 1",
+      )
+      .get(bytes);
+    const id =
+      existing?.id ??
+      (await addImage(
+        db,
+        url.hostname + " · " + width + " × " + height,
+        bytes,
+      ));
     console.log(JSON.stringify({ id, width, height, deviceScaleFactor }));
   } finally {
     catalog.close();

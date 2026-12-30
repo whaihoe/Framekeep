@@ -38,13 +38,14 @@ export function openProject(file = projectFile, readOnly = false) {
 export function list(db: DatabaseSync, editor = false) {
   return db
     .prepare(
-      "SELECT r.id,title,x,y,coalesce(e.archived,0) archived, (SELECT count(*) FROM submission WHERE source=r.id AND state IN ('pending','sending')) waiting, (SELECT json_group_array(a.id ORDER BY link.slot) FROM parent link JOIN revision a ON link.parent_seq=a.seq WHERE link.child_seq=r.seq) parents FROM revision r JOIN position p ON r.seq=p.revision_seq LEFT JOIN editor e ON e.revision_id=r.id ORDER BY r.seq",
+      "SELECT r.id,title,x,y,(SELECT value FROM settings WHERE name='next:'||r.id) successor,coalesce(e.archived,0) archived, (SELECT count(*) FROM submission WHERE source=r.id AND state IN ('pending','sending')) waiting, (SELECT json_group_array(a.id ORDER BY link.slot) FROM parent link JOIN revision a ON link.parent_seq=a.seq WHERE link.child_seq=r.seq) parents FROM revision r JOIN position p ON r.seq=p.revision_seq LEFT JOIN editor e ON e.revision_id=r.id ORDER BY r.seq",
     )
     .all()
-    .map(({ id, title, x, y, parents, archived, waiting }) => ({
+    .map(({ id, title, x, y, parents, archived, waiting, successor }) => ({
       id,
       title,
       position: { x, y },
+      ...(successor ? { successor } : {}),
       parents: JSON.parse(String(parents)),
       ...(editor ? { archived: !!archived, waiting } : {}),
     }));
@@ -82,6 +83,7 @@ export function insertRevision(
   parents: string[],
   request?: string,
   generation?: string,
+  previous?: string,
 ) {
   const id = randomUUID();
   db.exec("BEGIN IMMEDIATE");
@@ -145,6 +147,34 @@ export function insertRevision(
         Number(y) + 320,
       );
     } else db.prepare("INSERT INTO position VALUES (?,?,0)").run(seq, x);
+    if (previous) {
+      const position = db
+        .prepare(
+          "SELECT x,y FROM position JOIN revision ON revision.seq=revision_seq WHERE revision.id=?",
+        )
+        .get(previous);
+      if (
+        !position ||
+        db
+          .prepare("SELECT 1 FROM settings WHERE name=?")
+          .get("next:" + previous)
+      )
+        throw Error(
+          "This version has already changed. Reopen the latest image.",
+        );
+      db.prepare("UPDATE position SET x=?,y=? WHERE revision_seq=?").run(
+        position.x,
+        position.y,
+        seq,
+      );
+      db.prepare("INSERT INTO settings VALUES (?,?)").run(
+        "next:" + previous,
+        id,
+      );
+      db.prepare(
+        "UPDATE settings SET value=? WHERE name='direction' AND value=?",
+      ).run(id, previous);
+    }
     db.exec("COMMIT");
     return id;
   } catch (error) {

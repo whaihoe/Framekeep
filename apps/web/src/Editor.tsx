@@ -36,6 +36,14 @@ export function Editor({
 }: Props) {
   const { id, title } = item;
   const others = items.filter((i) => i.id !== id && !i.archived);
+  const [previous, setPrevious] = useState(id);
+  const prior = items.find((i) => i.successor === id);
+  const stale = item.parents.some((p) => {
+    let current = items.find((i) => i.id === p);
+    while (current?.successor)
+      current = items.find((i) => i.id === current!.successor);
+    return current && current.id !== id && current.id !== p;
+  });
   const [name, setName] = useState(title);
   const [edit, setEdit] = useState<Edit>({
     mode: "merge",
@@ -75,7 +83,7 @@ export function Editor({
   const canvas = useRef<HTMLCanvasElement>(null);
   const image = useRef<HTMLImageElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const previous = useRef<{ x: number; y: number; id: number } | null>(null);
+  const stroke = useRef<{ x: number; y: number; id: number } | null>(null);
 
   const [dimensions, setDimensions] = useState({ w: 0, h: 0 });
   const [drafts, setDrafts] = useState<
@@ -219,7 +227,7 @@ export function Editor({
       busy ||
       show ||
       original ||
-      (!start && previous.current?.id !== e.pointerId)
+      (!start && stroke.current?.id !== e.pointerId)
     )
       return;
 
@@ -227,7 +235,7 @@ export function Editor({
       if (edit.screen) return;
       if (start) {
         c.setPointerCapture(e.pointerId);
-        previous.current = { x, y, id: e.pointerId };
+        stroke.current = { x, y, id: e.pointerId };
       }
       setMoving({
         x: Math.round(Math.max(0, Math.min(100, (x / c.width) * 100))),
@@ -236,7 +244,7 @@ export function Editor({
       return;
     }
     if (start) {
-      if (e.button !== 0 || previous.current) return;
+      if (e.button !== 0 || stroke.current) return;
       if (tool === "Select") {
         if (x >= 0 && y >= 0 && x < c.width && y < c.height) {
           selectColour(image.current!, c, x, y, size);
@@ -253,15 +261,15 @@ export function Editor({
     ctx.lineCap = "round";
     ctx.lineWidth = size;
     ctx.beginPath();
-    ctx.moveTo(previous.current?.x ?? x, previous.current?.y ?? y);
+    ctx.moveTo(stroke.current?.x ?? x, stroke.current?.y ?? y);
     ctx.lineTo(x + 0.001, y);
     ctx.stroke();
     ctx.globalCompositeOperation = "source-over";
-    previous.current = { x, y, id: e.pointerId };
+    stroke.current = { x, y, id: e.pointerId };
   }
   function finish(e: React.PointerEvent) {
-    if (previous.current?.id === e.pointerId) {
-      previous.current = null;
+    if (stroke.current?.id === e.pointerId) {
+      stroke.current = null;
       if (moving) {
         change(moving);
         setMoving(null);
@@ -659,6 +667,33 @@ export function Editor({
             )}
           </details>
           <Direction id={id} />
+          {[prior?.id, item.successor].map(
+            (target, i) =>
+              target && (
+                <button
+                  key={target}
+                  onClick={() =>
+                    work(async () => {
+                      if (await draft.flush()) await refresh(target);
+                    })
+                  }
+                >
+                  {i ? "Next version" : "Previous version"}
+                </button>
+              ),
+          )}
+          {stale && !item.successor && item.parents.length === 2 && (
+            <button
+              onClick={() =>
+                work(async () => {
+                  if (await draft.flush())
+                    await complete((await call("reapply", id)).child);
+                })
+              }
+            >
+              Reapply with latest sources
+            </button>
+          )}
           {details?.recipe.count !== undefined && details.recipe.count > 0 && (
             <p className="verified">
               {details.recipe.count.toLocaleString()} protected pixels verified
@@ -1010,6 +1045,51 @@ export function Editor({
                   Save branch
                 </button>
               </div>
+              {!item.successor && !partner && (
+                <details>
+                  <summary>Save as a version</summary>
+                  <label>
+                    Update card
+                    <select
+                      value={previous}
+                      onChange={(e) => setPrevious(e.target.value)}
+                    >
+                      <option value={id}>This image</option>
+                      {items
+                        .filter(
+                          (i) =>
+                            i.parents[0] === id &&
+                            !i.archived &&
+                            !i.successor &&
+                            i.parents.length === 2,
+                        )
+                        .map((i) => (
+                          <option value={i.id} key={i.id}>
+                            {i.title}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                  <p>
+                    Keep the earlier image in version history. Linked placements
+                    can be updated separately.
+                  </p>
+                  <button
+                    disabled={!ready || busy || !input}
+                    onClick={() =>
+                      work(async () => {
+                        if (await draft.flush())
+                          await complete(
+                            (await call("version", id, { edit, previous }))
+                              .child,
+                          );
+                      })
+                    }
+                  >
+                    Save version
+                  </button>
+                </details>
+              )}
             </>
           )}
           {busy && <p>Working…</p>}

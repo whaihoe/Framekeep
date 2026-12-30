@@ -223,6 +223,7 @@ export async function commitEdit(
   generated?: Uint8Array,
   request?: string,
   localJob?: string,
+  previous?: string,
 ) {
   const { bytes, width, height, count } = await render(db, id, edit, generated);
   const thumbnail = await sharp(bytes)
@@ -242,6 +243,7 @@ export async function commitEdit(
     generated ? [id] : [id, edit.other],
     request,
     localJob,
+    previous,
   );
   return { child, count };
 }

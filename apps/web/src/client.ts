@@ -1,5 +1,6 @@
 import type { Screen } from "../../../packages/pixels/src/screen.ts";
 export type Item = {
+  successor?: string;
   id: string;
   title: string;
   position: { x: number; y: number };

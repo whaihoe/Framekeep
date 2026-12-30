@@ -1,4 +1,8 @@
 import {
+  reapply,
+  saveVersion,
+} from "../../../../packages/storage/src/versions.ts";
+import {
   contextFor,
   decide,
   cancelRequest,
@@ -301,7 +305,12 @@ export async function studio(
             409,
           );
     }
+    if (action === "reapply") return send(await reapply(db, id));
     const edit = recipe.parse(input.edit);
+    if (action === "version")
+      return send(
+        await saveVersion(db, id, edit, z.uuid().parse(input.previous)),
+      );
     if (action === "checkpoint") {
       checkpoint(
         db,

@@ -225,12 +225,19 @@ function Workspace() {
     window.addEventListener("paste", paste);
     return () => window.removeEventListener("paste", paste);
   }, [busy, active, generate]);
-  const shown = items.filter((i) => i.archived === archive);
+  const shown = items.filter(
+    (i) => i.archived === archive && (archive || !i.successor || !!i.waiting),
+  );
   const board = shown.map((item) => item.id).join(",");
   const viewport = board ? savedView(archive, board) : undefined;
+  const byId = new Map(items.map((i) => [i.id, i]));
+  function visibleParent(id: string): string {
+    while (!archive && byId.get(id)?.successor) id = byId.get(id)!.successor!;
+    return id;
+  }
   const links = shown.flatMap((i) =>
-    i.parents
-      .filter((p) => shown.some((n) => n.id === p))
+    [...new Set(i.parents.map(visibleParent))]
+      .filter((p) => p !== i.id && shown.some((n) => n.id === p))
       .map((p) => ({
         id: p + "-" + i.id,
         source: p,
@@ -238,7 +245,7 @@ function Workspace() {
         style: { stroke: "#809588", strokeWidth: 2 },
       })),
   );
-  const images = shown.map(({ id, title, position, waiting }) => ({
+  const images = shown.map(({ id, title, position, waiting, parents }) => ({
     id,
     position,
     ariaLabel: title,
@@ -264,7 +271,12 @@ function Workspace() {
               ? "Restore"
               : waiting
                 ? "Review AI (" + waiting + ")"
-                : "Edit"}
+                : parents.length === 2 &&
+                    parents.some(
+                      (p) => visibleParent(p) !== p && visibleParent(p) !== id,
+                    )
+                  ? "Source updated"
+                  : "Edit"}
           </button>
           <strong title={title}>{title}</strong>
         </>
