@@ -1,3 +1,4 @@
+import { difference } from "../../../packages/storage/src/difference.ts";
 import {
   contextFor,
   cancelRequest,
@@ -134,6 +135,28 @@ if (catalog && publish)
     },
   );
 if (catalog && canEdit) {
+  server.registerTool(
+    "compare_pixels",
+    {
+      description:
+        "Compare decoded RGBA at native size. Red marks changed pixels.",
+      inputSchema: { workspace: workspaceId, id: z.uuid(), other: z.uuid() },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ workspace, id, other }) => {
+      const result = await difference(catalog.get(workspace), id, other);
+      return {
+        content: [
+          { type: "text", text: JSON.stringify({ changed: result.changed }) },
+          {
+            type: "image",
+            mimeType: "image/png",
+            data: result.bytes.toString("base64"),
+          },
+        ],
+      };
+    },
+  );
   server.registerTool(
     "export_revision",
     {

@@ -52,6 +52,11 @@ export async function call(action: string, id: string, data: object = {}) {
     throw new Error(
       (await response.json()).error || "Could not complete the request.",
     );
+  if (action === "difference")
+    return {
+      changed: Number(response.headers.get("X-Changed-Pixels")),
+      url: URL.createObjectURL(await response.blob()),
+    };
   if (action === "proof" || action === "outbound")
     return URL.createObjectURL(await response.blob());
   return response.json();

@@ -183,6 +183,7 @@ test("opt-in MCP edits resolve named masks, retain both parents and deduplicate 
         label: "Background",
       },
     ],
+    ["compare_pixels", { id: source, other }],
     ["export_revision", { id: other }],
     ["create_local_branch", { ...args, preview: true }],
   ] as const) {

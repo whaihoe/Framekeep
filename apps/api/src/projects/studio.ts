@@ -1,3 +1,4 @@
+import { difference } from "../../../../packages/storage/src/difference.ts";
 import { screenSchema } from "../../../../packages/storage/src/render.ts";
 import {
   reapply,
@@ -153,6 +154,11 @@ export async function studio(
             screen: JSON.parse(String(value)),
           })),
       );
+    }
+    if (action === "difference") {
+      const result = await difference(db, id, z.uuid().parse(input.other));
+      res.setHeader("X-Changed-Pixels", result.changed);
+      return image(result.bytes);
     }
     if (action === "direction") return send(contextFor(db));
     if (action === "decision") {

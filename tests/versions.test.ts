@@ -1,3 +1,4 @@
+import { difference } from "../packages/storage/src/difference.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import sharp from "sharp";
@@ -44,6 +45,8 @@ test("A stand correction keeps its position and reuses the screenshot once", asy
   );
   const result = await reapply(db, mockup.child);
   await assert.rejects(() => reapply(db, mockup.child));
+  assert.equal((await difference(db, scene, correction.child)).changed, 100);
+  assert.equal((await difference(db, mockup.child, result.child)).changed, 0);
   const rows = list(db);
   assert.equal(rows.length, 6);
   assert.equal(rows[0].successor, correction.child);

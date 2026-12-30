@@ -699,6 +699,37 @@ export function Editor({
               {details.recipe.count.toLocaleString()} protected pixels verified
             </p>
           )}
+          {(prior || item.parents.length > 0) && (
+            <details>
+              <summary>Pixel differences</summary>
+              {[...new Set([prior?.id, ...item.parents])].map(
+                (other) =>
+                  other && (
+                    <button
+                      key={other}
+                      onClick={() =>
+                        work(async () => {
+                          const result = await call("difference", id, {
+                            other,
+                          });
+                          setCompare("");
+                          setProof(result.url);
+                          report(
+                            result.changed.toLocaleString() +
+                              " changed pixels in red · native RGBA",
+                          );
+                        })
+                      }
+                    >
+                      {other === prior?.id
+                        ? "Previous version"
+                        : (items.find((i) => i.id === other)?.title ??
+                          "Source")}
+                    </button>
+                  ),
+              )}
+            </details>
+          )}
           {item.parents.map((parent, i) => (
             <button
               key={parent}
