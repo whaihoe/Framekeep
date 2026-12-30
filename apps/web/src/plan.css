@@ -1,0 +1,72 @@
+.plan {
+  border: 1px solid #dfe6df;
+  border-radius: 12px;
+  background: #fff;
+  min-width: 0;
+  font-size: 14px;
+}
+.generate .plan {
+  margin: 0 0 12px;
+}
+.generate {
+  max-height: 94dvh;
+  overflow: auto;
+}
+.plan summary,
+.connections .plan summary {
+  cursor: pointer;
+  padding: 12px;
+  font-weight: 550;
+}
+.plan summary span {
+  float: right;
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  background: #e8f5ed;
+  color: #125039;
+}
+.plan fieldset {
+  display: grid;
+  gap: 10px;
+  padding: 0 12px 12px;
+  border: none;
+  min-width: 0;
+  margin: 0;
+}
+.plan fieldset p {
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.generate .plan select,
+.plan button {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  font: inherit;
+  background: white;
+  border: 1px solid #dfe6df;
+  border-radius: 10px;
+  min-height: 40px;
+  padding: 8px;
+}
+.plan .proposal {
+  display: grid;
+  gap: 10px;
+  background: #f3f7f4;
+  border-radius: 10px;
+  padding: 10px;
+}
+.plan fieldset a {
+  font-size: 13px;
+  color: #125039;
+  text-align: center;
+}
+.plan fieldset p[role="alert"] {
+  color: #922c14;
+}
+.plan button:enabled:hover {
+  background: #eef5ef;
+}

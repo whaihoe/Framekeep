@@ -18,7 +18,7 @@ import {
   render,
   type Edit,
 } from "../packages/storage/src/render.ts";
-import { Assistant, readPlan } from "../apps/api/src/projects/assistant.ts";
+import { Assistant } from "../apps/api/src/projects/assistant.ts";
 import { Renderer } from "../apps/api/src/projects/ideogram.ts";
 import { generate } from "../apps/api/src/projects/comfy.ts";
 
@@ -122,14 +122,52 @@ test("assistant binds callback state and rejects failed streams even after text"
     ),
     /expired/,
   );
-  const stream = (type: string) =>
-    new Response(
+
+  assert.match(url.searchParams.get("ext_agent_host_id")!, /^urn:uuid:/);
+  const original = globalThis.fetch;
+  t.after(() => {
+    globalThis.fetch = original;
+  });
+  let outcome = "response.completed",
+    calls = 0;
+  globalThis.fetch = async (url, init) => {
+    calls++;
+    assert.equal(String(url), "https://api.openai.com/v1/responses");
+    assert.equal(
+      new Headers(init?.headers).get("authorization"),
+      "Bearer fixture",
+    );
+    const body = JSON.parse(String(init?.body));
+    assert.equal(body.store, false);
+    assert.equal(body.stream, true);
+    assert.equal(body.input[0].content.length, 1);
+    if (outcome === "limit") return Response.json({}, { status: 429 });
+    return new Response(
       'data: {"type":"response.output_text.delta","delta":"hello"}\n\ndata: ' +
-        JSON.stringify({ type }) +
+        JSON.stringify({ type: outcome }) +
         "\n\n",
-    ).body!;
-  assert.equal(await readPlan(stream("response.completed")), "hello");
-  await assert.rejects(readPlan(stream("response.failed")), /stopped/);
+      { headers: { "content-type": "text/event-stream" } },
+    );
+  };
+  await assert.rejects(app.assist("test", "demo"), /Connect/);
+  app.account = {
+    token: "fixture",
+    expiry: Date.now() + 100000,
+    refresh: "",
+    client: "test",
+    sub: "fake",
+  };
+  app.models = ["demo"];
+  await assert.rejects(app.assist("test", "wrong"), /Connect/);
+  assert.equal(calls, 0);
+  assert.equal(await app.assist("test", "demo", undefined, true), "hello");
+  outcome = "response.failed";
+  await assert.rejects(app.assist("test", "demo"), /stopped/);
+  outcome = "limit";
+  await assert.rejects(app.assist("test", "demo"), /usage limit/);
+  assert.equal(calls, 3);
+  await app.disconnect();
+  await assert.rejects(app.assist("test", "demo"), /Connect/);
 });
 test("Ideogram quotes bind prompt and key, submit once and restore protected channels on poll", async (t) => {
   const { db, a, edit, right } = await fixture();

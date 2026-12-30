@@ -86,7 +86,7 @@ function Workspace() {
     location.hash === "#signin-failed"
       ? "ChatGPT sign-in failed or plan access was declined."
       : location.hash === "#connected"
-        ? "ChatGPT connected. Return to the editor tab."
+        ? "ChatGPT plan connected. Return to your original Framekeep tab."
         : "",
   );
   const input = useRef<HTMLInputElement>(null);

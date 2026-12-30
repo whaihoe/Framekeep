@@ -17,6 +17,7 @@ export function Codex({
     request: string;
     text: string;
     copied: boolean;
+    original: string;
   }>();
   const [result, setResult] = useState("");
   const [busy, setBusy] = useState(false);
@@ -72,7 +73,7 @@ export function Codex({
       } catch {
         /* Show the instruction for manual copying. */
       }
-      setSent({ request, text, copied });
+      setSent({ request, text, copied, original: sent?.original ?? prompt });
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -100,8 +101,9 @@ export function Codex({
           {sent && (
             <>
               <small>
-                Waiting for this version. You can close the panel while Codex
-                works.
+                {sent.original !== prompt
+                  ? "Your prompt changed. Prepare another request to use the new wording."
+                  : "Waiting for this version. You can close the panel while Codex works."}
               </small>
               {!sent.copied && (
                 <textarea

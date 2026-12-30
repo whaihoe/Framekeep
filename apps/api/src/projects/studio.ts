@@ -174,7 +174,8 @@ export async function studio(
         prompt: await assistant.assist(
           z.string().min(1).max(2000).parse(input.prompt),
           z.string().parse(input.model),
-          input.include === true ? preview(db, id) : undefined,
+          id && input.include === true ? preview(db, id) : undefined,
+          !id,
         ),
       });
     if (action === "status")

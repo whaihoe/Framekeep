@@ -1,3 +1,4 @@
+import { Plan } from "./Plan.tsx";
 import { Codex } from "./Codex.tsx";
 import React, { useState, useEffect } from "react";
 import { call, type Edit } from "./client.ts";
@@ -28,12 +29,8 @@ export function Connections({
     },
     [inspect],
   );
-  const [suggestion, suggest] = useState("");
   const [key, setKey] = useState("");
   const [connected, setConnected] = useState(false);
-  const [models, setModels] = useState<string[]>([]);
-  const [model, setModel] = useState("");
-  const [include, setInclude] = useState(false);
   const [busy, setBusy] = useState(false);
   const [quote, setQuote] = useState<{
     approval: string;
@@ -61,8 +58,6 @@ export function Connections({
   async function status() {
     const s = await call("status", id);
     setConnected(s.connected);
-    setModels(s.models);
-    setModel(s.models[0] || "");
   }
   useEffect(() => {
     void run(status);
@@ -90,7 +85,6 @@ export function Connections({
         maxLength={2000}
         value={edit.prompt}
         onChange={(e) => {
-          suggest("");
           change({ prompt: e.target.value });
         }}
       />
@@ -98,87 +92,11 @@ export function Connections({
         <b>Codex</b>
         <Codex id={id} prompt={edit.prompt} edit={edit} open={complete} />
       </div>
-      <details>
-        <summary>ChatGPT assistant</summary>
-        <p>
-          Refine your text with an eligible ChatGPT plan. Rendering uses
-          separate credits.
-        </p>
-        {!models.length ? (
-          <button
-            onClick={() => {
-              const tab = window.open("about:blank", "_blank");
-              if (tab) tab.opener = null;
-              void run(async () => {
-                const { url } = await call("login", id);
-                if (tab) tab.location.href = url;
-                else location.href = url;
-              });
-            }}
-          >
-            Continue with ChatGPT
-          </button>
-        ) : (
-          <>
-            <select
-              aria-label="Assistant model"
-              value={model}
-              onChange={(e) => setModel(e.target.value)}
-            >
-              {models.map((m) => (
-                <option key={m}>{m}</option>
-              ))}
-            </select>
-            <label>
-              <input
-                type="checkbox"
-                checked={include}
-                onChange={(e) => setInclude(e.target.checked)}
-              />{" "}
-              Share image preview too
-            </label>
-            <button
-              disabled={!edit.prompt.trim()}
-              onClick={() =>
-                run(async () => {
-                  const response = await call("assist", id, {
-                    prompt: edit.prompt,
-                    model,
-                    include,
-                  });
-                  suggest(response.prompt);
-                })
-              }
-            >
-              Send to ChatGPT
-            </button>
-            {suggestion && (
-              <>
-                <p>{suggestion}</p>
-                <button
-                  onClick={() => {
-                    change({ prompt: suggestion });
-                    suggest("");
-                  }}
-                >
-                  Use suggestion
-                </button>
-                <button onClick={() => suggest("")}>Dismiss</button>
-              </>
-            )}
-            <button
-              onClick={() =>
-                run(async () => {
-                  await call("logout", id);
-                  await status();
-                })
-              }
-            >
-              Disconnect ChatGPT
-            </button>
-          </>
-        )}
-      </details>
+      <Plan
+        id={id}
+        prompt={edit.prompt}
+        apply={(prompt) => change({ prompt })}
+      />
       <h3>Ideogram · Precise Edit</h3>
       {connected ? (
         <button

@@ -1,3 +1,4 @@
+import { Plan } from "./Plan.tsx";
 import { Codex } from "./Codex.tsx";
 import { Icon } from "./Icon.tsx";
 import React, { useEffect, useRef, useState } from "react";
@@ -109,6 +110,7 @@ export function Generate({ done }: { done: (child?: string) => void }) {
             For a portfolio scene, start with a device above. Add the real
             screenshot later in Place → Screen.
           </p>
+          <Plan prompt={prompt} apply={setPrompt} />
           <Codex prompt={prompt} open={done} />
           <button className="cancel" onClick={() => done()}>
             Close

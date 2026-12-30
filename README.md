@@ -49,6 +49,12 @@ Arguments are the URL, CSS width, CSS height, settling time in milliseconds and 
 
 With `--project --codex-images`, MCP exposes `place_screenshot`. Supply a fresh request UUID, mode `place`, scene ID as `source`, screenshot ID as `other` and `screen` with four normalized x/y corners and fit `contain`, `cover` or `stretch`. The tool only composites local images. Visiting a URL is a separate local command. A client with `--local-edits` can also pass screen geometry and a saved selection to `create_local_branch`.
 
+## Connect a ChatGPT plan
+
+Open **Generate → Codex → ChatGPT plan** or **Edit → AI edit → ChatGPT plan**. Continue with ChatGPT in a new tab and approve plan usage. Return to the original tab, select a model and choose **Refine with ChatGPT**. Only **Use suggestion** changes the prompt. Image previews are optional in the editor. You can disconnect in either panel.
+
+Framekeep uses local OAuth with PKCE and the official OpenAI Node SDK for streaming Responses. An eligible account, granted plan permission and an available model are required. Only an explicit refinement sends content. No API key fallback or automatic retry is used. [OpenAI describes eligibility for local personal and open-source apps](https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt). Plan limits or credits can apply. [Preview limitations](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations/) exclude image generation. Use **Copy for Codex** separately for that. A Codex MCP connection works without signing in to Framekeep.
+
 ## Optional AI connections
 
 Local editing needs no account. Use only a trusted local machine. The server keeps ChatGPT tokens and the Ideogram key in memory for the browser session. Restarting the service clears connections. Project data, including prompts, masks and recipes, is stored in the local SQLite file. Keep backups private.
@@ -56,7 +62,7 @@ Local editing needs no account. Use only a trusted local machine. The server kee
 | Action | What leaves the device | Billing |
 | --- | --- | --- |
 | **Generate → Comfy Router** on the canvas | A prompt sent through Comfy Router to Nano Banana 2 for a square image. The workspace key authenticates that request. | Confirm one paid request using [Comfy credits](https://docs.comfy.org/development/comfy-router/api). Check pricing and any unresolved requests first. |
-| **AI edit → ChatGPT assistant** | Sign in through the browser. Send the instruction and optionally one small preview. Review the proposed wording before using it. | [Eligible ChatGPT plan](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations) usage for assistance only. No image generation on this connection. |
+| **Generate or AI edit → ChatGPT plan** | Sign in through the browser. Send the instruction and optionally one small preview. Review the proposed wording before using it. | [Eligible ChatGPT plan](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations) usage for assistance only. No image generation on this connection. |
 | **AI edit → Ideogram** | View the input and mask locally first. Even the quote sends the full normalized source, mask and prompt. A protected region is still shared. | Use an [Ideogram workspace key](https://docs.ideogram.ai/plans-and-billing/ideogram-api). Review the quote and confirm the paid edit separately. Purchased credits may be used. |
 
 Use **Check render** in AI edit to retrieve a submitted result. Return to the same source after a reload and reconnect the same workspace if necessary. After an uncertain submission, check the provider's dashboard before trying again. Closing an editor does not cancel a remote job. Provider paths have automated tests with simulated responses. Confirm account eligibility and current model availability before relying on them.
