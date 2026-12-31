@@ -1,3 +1,4 @@
+import { referenceSchema } from "./references.ts";
 import { register, feather } from "./align.ts";
 import { Problem } from "./problem.ts";
 import { projectScreen } from "./projectScreen.ts";
@@ -14,6 +15,7 @@ export const screenSchema = z.object({
   fit: z.enum(["contain", "cover", "stretch"]),
 });
 export const recipe = z.object({
+  guides: referenceSchema.optional(),
   alignment: z.enum(["register", "cover", "fill"]).optional(),
   feather: z.number().int().min(0).max(64).optional(),
   mode: z.enum(["merge", "place", "ai"]),

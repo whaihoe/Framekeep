@@ -1,8 +1,12 @@
+import { References } from "./References.tsx";
+import type { Item } from "./client.ts";
 import { Plan } from "./Plan.tsx";
 import { Codex } from "./Codex.tsx";
 import React, { useState, useEffect } from "react";
 import { call, type Edit } from "./client.ts";
 type Props = {
+  items: Item[];
+  refresh: () => Promise<void>;
   id: string;
   edit: Edit;
   change: (data: Partial<Edit>) => void;
@@ -11,6 +15,8 @@ type Props = {
   report: (text: string) => void;
 };
 export function Connections({
+  items,
+  refresh,
   id,
   edit,
   change,
@@ -90,7 +96,21 @@ export function Connections({
       />
       <div className="codex-box">
         <b>Codex</b>
-        <Codex id={id} prompt={edit.prompt} edit={edit} open={complete} />
+        <References
+          items={items}
+          refresh={refresh}
+          brief={{ references: edit.guides ?? [], prompt: edit.prompt }}
+          update={(next) =>
+            change({ guides: next.references, prompt: next.prompt })
+          }
+        />
+        <Codex
+          references={edit.guides}
+          id={id}
+          prompt={edit.prompt}
+          edit={edit}
+          open={complete}
+        />
       </div>
       <Plan
         id={id}

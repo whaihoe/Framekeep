@@ -1,3 +1,4 @@
+import type { Guide } from "./References.tsx";
 import type { Screen } from "../../../packages/pixels/src/screen.ts";
 export type Item = {
   references?: string[];
@@ -10,6 +11,7 @@ export type Item = {
   waiting: number;
 };
 export type Edit = {
+  guides?: Guide[];
   alignment?: "cover" | "fill" | "register";
   feather?: number;
   mode: "merge" | "place" | "ai";

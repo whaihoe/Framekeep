@@ -96,6 +96,8 @@ Select up to five cards and choose **Use as references**, or choose **Generate â
 
 Choose **Screen** for a screenshot to place locally. The Codex request gives the agent dimensions and your note for that slot and omits its image. Other slots include previews. A trusted project client can still request images independently. These controls describe what the brief includes. They do not restrict project access. ChatGPT refinement here reads the text alone. Comfy Router is text-only.
 
+Use **Focus on a detail** to crop an individual guide before sharing its preview. Replace the guide to clear the crop. In **AI edit**, Keep protects the original pixels and references direct the Codex edit. Only Codex uses these guides.
+
 Save the prompt and assignments as a named set before starting another shot. Numbered slots stay fixed when replacing a guide. Use **Copy for Codex** to create a frozen request. A changed brief needs a new request. Reopen a result to reuse its brief or place the original screen, adjust the corners and preview. Dashed lines indicate guidance. Solid lines identify actual source images. Guide roles are suggestions and carry no exact-pixel guarantee.
 
 ## Bring images back from Codex

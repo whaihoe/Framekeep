@@ -1,4 +1,5 @@
 import {
+  guideImage,
   instruction,
   type Frozen,
 } from "../../../packages/storage/src/references.ts";
@@ -10,7 +11,6 @@ import { join, relative, isAbsolute, resolve, sep } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 import {
-  preview as thumbnail,
   maxBytes,
   decodePng,
   existingImage,
@@ -131,7 +131,7 @@ export function registerCodex(
           }),
         );
         if (ref.role !== "Screen") {
-          const png = thumbnail(db, ref.id);
+          const png = await guideImage(db, ref);
           if (!png) throw Error("Missing reference");
           content.push(image(png));
         }

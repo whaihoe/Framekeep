@@ -1,8 +1,15 @@
+import { Focus, type Crop } from "./Focus.tsx";
 import React, { useEffect, useState, useRef } from "react";
 import { api, call, type Item } from "./client.ts";
 import "./references.css";
 
-export type Guide = { id: string; slot: number; role: string; note: string };
+export type Guide = {
+  crop?: Crop;
+  id: string;
+  slot: number;
+  role: string;
+  note: string;
+};
 export type Brief = { prompt: string; references: Guide[] };
 const roles = [
   "Subject",
@@ -57,7 +64,7 @@ export function References({
       report("This image is already in the brief.");
       return;
     }
-    if (pick > 0) patch(pick, { id });
+    if (pick > 0) patch(pick, { id, crop: undefined });
     else {
       const slot = [1, 2, 3, 4, 5].find((s) => !refs.some((r) => r.slot === s));
       if (!slot) return;
@@ -124,54 +131,70 @@ export function References({
       {refs.map((r) => {
         const item = current.find((i) => i.id === r.id);
         return (
-          <div className="refRow" key={r.slot}>
-            <button
-              className="refThumb"
-              title="Replace image"
-              aria-label={"Replace @" + r.slot}
-              onClick={() => setPick(pick === r.slot ? 0 : r.slot)}
-            >
-              {item ? <img src={api + r.id} alt={item.title} /> : "Replace"}
-              <b>@{r.slot}</b>
-            </button>
-            <div>
-              <div className="refHead">
-                <select
-                  value={r.role}
-                  aria-label={"Role @" + r.slot}
-                  onChange={(e) => patch(r.slot, { role: e.target.value })}
-                >
-                  {roles.map((role) => (
-                    <option key={role}>{role}</option>
-                  ))}
-                </select>
-                <small title={item?.title}>
-                  {item?.title ?? "Unavailable · replace"}
-                </small>
-                <button
-                  aria-label={"Remove @" + r.slot}
-                  onClick={() => {
-                    change(refs.filter((i) => i.slot !== r.slot));
-                    setPick(0);
-                  }}
-                >
-                  ×
-                </button>
+          <div key={r.slot}>
+            <div className="refRow">
+              <button
+                className="refThumb"
+                title="Replace image"
+                aria-label={"Replace @" + r.slot}
+                onClick={() => setPick(pick === r.slot ? 0 : r.slot)}
+              >
+                {item ? <img src={api + r.id} alt={item.title} /> : "Replace"}
+                <b>@{r.slot}</b>
+              </button>
+              <div>
+                <div className="refHead">
+                  <select
+                    value={r.role}
+                    aria-label={"Role @" + r.slot}
+                    onChange={(e) =>
+                      patch(r.slot, {
+                        role: e.target.value,
+                        crop: e.target.value === "Screen" ? undefined : r.crop,
+                      })
+                    }
+                  >
+                    {roles.map((role) => (
+                      <option key={role}>{role}</option>
+                    ))}
+                  </select>
+                  <small title={item?.title}>
+                    {item?.title ?? "Unavailable · replace"}
+                  </small>
+                  <button
+                    aria-label={"Remove @" + r.slot}
+                    onClick={() => {
+                      change(refs.filter((i) => i.slot !== r.slot));
+                      setPick(0);
+                    }}
+                  >
+                    ×
+                  </button>
+                </div>
+                <input
+                  aria-label={"Direction @" + r.slot}
+                  value={r.note}
+                  maxLength={240}
+                  onChange={(e) => patch(r.slot, { note: e.target.value })}
+                  placeholder={
+                    r.role === "Screen"
+                      ? "Where should the screen go?"
+                      : r.role === "Lighting"
+                        ? "e.g. Only the long morning shadows"
+                        : "What should carry over?"
+                  }
+                />
               </div>
-              <input
-                aria-label={"Direction @" + r.slot}
-                value={r.note}
-                maxLength={240}
-                onChange={(e) => patch(r.slot, { note: e.target.value })}
-                placeholder={
-                  r.role === "Screen"
-                    ? "Where should the screen go?"
-                    : r.role === "Lighting"
-                      ? "e.g. Only the long morning shadows"
-                      : "What should carry over?"
-                }
-              />
             </div>
+            {item && r.role !== "Screen" && (
+              <Focus
+                key={r.id}
+                id={r.id}
+                slot={r.slot}
+                crop={r.crop}
+                apply={(crop) => patch(r.slot, { crop })}
+              />
+            )}
           </div>
         );
       })}

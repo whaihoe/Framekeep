@@ -981,6 +981,8 @@ export function Editor({
           {edit.mode === "ai" ? (
             details && (
               <Connections
+                items={others}
+                refresh={() => refresh()}
                 key={id}
                 id={id}
                 edit={edit}

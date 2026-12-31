@@ -160,7 +160,13 @@ test("Codex publication stays in the output folder and applies a frozen selectio
   assert.deepEqual(await standalone(), added);
   assert.equal(list(db).length, 4);
   const references = [
-    { slot: 1, id: parent, role: "Style", note: "Warm light" },
+    {
+      slot: 1,
+      id: parent,
+      role: "Style",
+      note: "Warm light",
+      crop: { left: 0, top: 0, right: 0.5, bottom: 1 },
+    },
     { slot: 3, id: rows[1].id, role: "Screen", note: "Keep blank" },
   ];
   const prompt = "Use @1 on the wall. Reserve @3.";
@@ -187,6 +193,11 @@ test("Codex publication stays in the output folder and applies a frozen selectio
     parts.map((c) => c.type),
     ["text", "text", "image", "text"],
   );
+  const guide = Buffer.from(
+    (parts[2] as unknown as { data: string }).data,
+    "base64",
+  );
+  assert.equal((await sharp(guide).metadata()).width, 1);
   assert.match(parts[1].text, /Warm light/);
   assert.equal(JSON.parse(parts[3].text).withheld, true);
   assert.ok(!(await publish("ok.png", guided)).isError);
