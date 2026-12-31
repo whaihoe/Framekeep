@@ -1,6 +1,6 @@
 # Framekeep
 
-[MIT License](LICENSE) · [Portfolio](https://wyho.dev) · [GitHub](https://github.com/whaihoe) · [LinkedIn](https://www.linkedin.com/in/whai-hoe-kwok/) · [Local ComfyUI setup](docs/local-comfyui.md) · [Roadmap](docs/0.2.md)
+[MIT License](LICENSE) · [Local ComfyUI setup](docs/local-comfyui.md) · [Roadmap](docs/0.2.md)
 
 Framekeep is a local, node-based image editor for ComfyUI and Codex. Branch an edit, combine references with `@1` and `@2` or place a real screenshot on a device without asking a model to redraw the page.
 
