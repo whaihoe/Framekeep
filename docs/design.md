@@ -2,8 +2,6 @@
 
 Give the images the most space and the strongest color. Every visible word should identify something, explain a consequence or help someone act.
 
-![Framekeep canvas](canvas.png)
-
 ## The resting canvas
 
 - Show the project or app name once. Each image gets a short, meaningful name. Let edges explain ancestry. Omit sequence numbers, source labels, promotional copy, decorative badges, subtitles and persistent gesture hints.

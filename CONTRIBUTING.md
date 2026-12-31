@@ -13,6 +13,10 @@ Run `npm run format` to format source files and `npm run check` to verify format
 
 - Branch from current main. Keep each change focused and explain the user-visible behavior.
 - Put browser and MCP adapters in apps. Put shared behavior in packages and cover it in tests. Keep the pixel routines browser-compatible.
-- Follow the [interface guide](docs/design.md). Include desktop and mobile screenshots for visible changes.
+- Follow the [interface guide](docs/design.md). Attach synthetic desktop and mobile screenshots to the review for visible changes. Keep image files out of Git.
 - Use synthetic fixtures. Keep secrets, personal images and local project databases out of commits and logs.
 - Describe how you tested the change. Update setup instructions and the [roadmap](docs/roadmap.md) when behavior changes.
+
+## Source-only pushes
+
+Keep local projects in .data and generated files in outputs. The app demo is drawn from code. Run `git config --local core.hooksPath .githooks` in a fresh clone to check outgoing commits before transfer. Check any existing hook configuration first. The hook checks intermediate commits too. Deleting a file in a later commit still leaves its contents in the earlier one. The source check in `npm run check` scans the staged tree.
