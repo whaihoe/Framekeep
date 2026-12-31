@@ -1,3 +1,4 @@
+import { mockupDirection } from "../../../../packages/storage/src/mockup.ts";
 import { Problem } from "../../../../packages/storage/src/problem.ts";
 import type { Frozen } from "../../../../packages/storage/src/references.ts";
 
@@ -47,6 +48,7 @@ export function graph(shot: Shot, files: string[]) {
   const text = [
     parent ? "Edit image 1. Preserve the framing and unchanged areas." : "",
     translate(shot.prompt),
+    mockupDirection(shot.prompt, references),
     ...references.map((r) => {
       const role =
         r.role === "Screen"

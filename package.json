@@ -1,5 +1,7 @@
 {
   "name": "framekeep",
+  "description": "A local node-based image workspace for ComfyUI and Codex. Branch visual edits, trace image lineage and protect original pixels.",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "engines": {

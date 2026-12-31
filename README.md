@@ -1,12 +1,16 @@
 # Framekeep
 
-**[Set up local ComfyUI](docs/local-comfyui.md)** · Generate from the canvas with FLUX.2 Klein 4B, including numbered references and local Keep edits. Hardware validation is pending.
+[MIT License](LICENSE) · [Portfolio](https://wyho.dev) · [GitHub](https://github.com/whaihoe) · [LinkedIn](https://www.linkedin.com/in/whai-hoe-kwok/) · [Local ComfyUI setup](docs/local-comfyui.md) · [Roadmap](docs/0.2.md)
 
-[Framekeep 0.2 · Canvas and Iteration](docs/0.2.md) tracks features and acceptance criteria.
+Branch an image into several edits on a local canvas and trace each result back to its sources. Use `@1` and `@2` to combine references in ComfyUI or Codex while keeping original screenshots and protected pixels under local control.
 
-Take the sky from one image and the mountains from another. Keep both originals, inspect the result and trace it back to its sources.
+![Two source images feeding one landscape on the Framekeep canvas](docs/canvas.png)
 
-![Two draggable source images feeding a merged landscape](docs/canvas.png)
+**Try it.** Connect two images and type `Use the sky from @1 and the mountains from @2`. Generate a child, then branch again from the same sources to compare both versions.
+
+Framekeep is an image editor with a Codex MCP connection. The similarly named `framekeep-mcp` is a separate screen-recording tool. Local FLUX.2 Klein 4B hardware validation is pending.
+
+**Device mockups** · Name the device in your mockup prompt or Screen note. Both Codex MCP and local ComfyUI receive the same framing guidance. Mark a screenshot as Screen to keep its pixels local, then use Place original screen. Inspect the edges before exporting.
 
 **Local workspace** · Import one or more PNGs, arrange them and reopen the project after a restart. The first successful import replaces the synthetic example on screen. The original files and canvas positions stay on this device. No model or account is required.
 
