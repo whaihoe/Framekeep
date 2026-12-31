@@ -4,11 +4,13 @@
 
 Branch an image into several edits on a local canvas and trace each result back to its sources. Use `@1` and `@2` to combine references in ComfyUI or Codex while keeping original screenshots and protected pixels under local control.
 
-![Two source images feeding one landscape on the Framekeep canvas](docs/canvas.png)
+[![Two source images feeding one landscape on the Framekeep canvas](docs/canvas.png)](https://github.com/whaihoe/Framekeep/releases/download/v0.2.0/framekeep-15s.mp4)
+
+[Watch the 15-second canvas walkthrough](https://github.com/whaihoe/Framekeep/releases/download/v0.2.0/framekeep-15s.mp4) · MP4 with sample images
 
 **Try it.** Connect two images and type `Use the sky from @1 and the mountains from @2`. Generate a child, then branch again from the same sources to compare both versions.
 
-Framekeep is an image editor with a Codex MCP connection. The similarly named `framekeep-mcp` is a separate screen-recording tool. Local FLUX.2 Klein 4B hardware validation is pending.
+Framekeep is an image editor with a Codex MCP connection. The similarly named `framekeep-mcp` is a separate screen-recording tool. [See local FLUX.2 Klein 4B test results](docs/local-comfyui.md#windows-test).
 
 **Device mockups** · Name the device in your mockup prompt or Screen note. Both Codex MCP and local ComfyUI receive the same framing guidance. Mark a screenshot as Screen to keep its pixels local, then use Place original screen. Inspect the edges before exporting.
 

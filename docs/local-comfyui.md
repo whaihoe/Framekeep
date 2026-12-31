@@ -35,3 +35,18 @@ If both diffusion files exist the non-FP8 filename takes precedence. The base mo
 `npm run check` exercises a simulated ComfyUI HTTP server. With Chromium available, run `node --import tsx tests/local-browser.mjs` for an isolated browser walkthrough. Set FRAMEKEEP_BROWSER to a Chromium executable if needed. Neither test downloads weights or measures inference.
 
 On actual hardware record the chip, unified memory, model files, cold and warm render times, peak memory pressure and any console errors. Compare one reference against three. Check screen legibility after placement and inspect pixel differences outside an edit. Try reload during a render and confirm that only one child appears.
+
+## Windows test
+
+Framekeep ran FLUX.2 Klein 4B through ComfyUI on an RTX 2060 with 6 GB of VRAM and 16 GB of system RAM. The workflow used flux-2-klein-4b-fp8.safetensors, qwen_3_4b.safetensors and flux2-vae.safetensors.
+
+| Task | Output | Time to result |
+| --- | --- | --- |
+| First generation with a browser reload during the job | 768 × 768 | 16.3 s |
+| Add a flower to the vase using one reference | 768 × 768 | 18.5 s |
+| Combine the vase, flowers and background colour from three guides | 1024 × 720 | 21.4 s |
+| Change the background with Keep enabled | 768 × 768 | 17.0 s |
+
+The one-reference edit added two daisies when asked for one. For exact details, use Keep or place the original screenshot locally. In the background edit, all 147,456 pixels inside the central 384 × 384 selection matched the source exactly. Outside it, 442,361 pixels changed.
+
+These are individual runs with different prompts and output sizes. GPU sampling started partway through the Keep edit and reached 3,961 MiB across all processes. The full peak is unknown. Mac mini performance remains untested.
