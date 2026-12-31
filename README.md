@@ -4,6 +4,8 @@
 
 Take the sky from one image and the mountains from another. Keep both originals, inspect the result and trace it back to its sources.
 
+![Two draggable source images feeding a merged landscape](docs/canvas.png)
+
 **Local workspace** · Import one or more PNGs, arrange them and reopen the project after a restart. The first successful import replaces the synthetic example on screen. The original files and canvas positions stay on this device. No model or account is required.
 
 **Demo** · An empty workspace and the static build show a reproducible two-parent merge. Dragging the demo images is temporary. Use the local development server for editing and AI connections.
