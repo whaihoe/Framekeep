@@ -388,7 +388,8 @@ function registerEdits(canEdit: boolean) {
     },
   );
 }
-if (project && publish) registerCodex(server, catalog!.get);
+if (project && publish)
+  registerCodex(server, catalog!.get, () => projects(project));
 if (project && publish) registerEdits(false);
 if (project && canEdit) registerEdits(true);
 

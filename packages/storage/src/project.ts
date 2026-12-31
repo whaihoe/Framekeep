@@ -57,6 +57,11 @@ export function list(db: DatabaseSync, editor = false) {
         position: { x, y },
         ...(refs && refs !== "[]"
           ? {
+              referenceSlots: Object.fromEntries(
+                JSON.parse(String(refs)).map(
+                  (r: { id: string; slot: number }) => [r.id, r.slot],
+                ),
+              ),
               references: JSON.parse(String(refs)).map(
                 (r: { id: string }) => r.id,
               ),
@@ -172,6 +177,22 @@ export function insertRevision(
         Number(y) + 320,
       );
     } else db.prepare("INSERT INTO position VALUES (?,?,0)").run(seq, x);
+    if (generation && "kind" in recipe && recipe.kind === "codex") {
+      const location = db
+        .prepare(
+          "SELECT json_extract(command,'$.position') AS location FROM job WHERE request_id=?",
+        )
+        .get(generation)?.location;
+      if (location && String(location).startsWith("{")) {
+        const { x, y } = JSON.parse(String(location));
+        if (Number.isFinite(x) && Number.isFinite(y))
+          db.prepare("UPDATE position SET x=?,y=? WHERE revision_seq=?").run(
+            x,
+            y,
+            seq,
+          );
+      }
+    }
     if (previous) {
       const position = db
         .prepare(

@@ -2,6 +2,7 @@ import type { Guide } from "./References.tsx";
 import type { Screen } from "../../../packages/pixels/src/screen.ts";
 export type Item = {
   references?: string[];
+  referenceSlots?: Record<string, number>;
   successor?: string;
   id: string;
   title: string;

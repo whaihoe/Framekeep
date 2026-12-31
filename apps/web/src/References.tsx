@@ -13,6 +13,7 @@ export type Guide = {
 };
 export type Brief = { prompt: string; references: Guide[] };
 const roles = [
+  "Guide",
   "Subject",
   "Setting",
   "Lighting",
@@ -69,7 +70,7 @@ export function References({
     else {
       const slot = [1, 2, 3, 4, 5].find((s) => !refs.some((r) => r.slot === s));
       if (!slot) return;
-      change([...refs, { id, slot, role: roles[slot - 1], note: "" }]);
+      change([...refs, { id, slot, role: roles[slot], note: "" }]);
     }
     setPick(0);
     filter("");

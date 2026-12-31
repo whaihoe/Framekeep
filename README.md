@@ -92,7 +92,13 @@ To allow local editing, add both `"--project"` and `"--local-edits"`. This grant
 
 ## Direct a shot with references
 
-Select up to five cards and choose **Use as references**, or choose **Generate → Add image**. Choose Subject, Setting, Lighting, Style or Composition for visual guidance. Give each image a short direction and refer to its number in the scene. For example, “Keep the jar from @1, use the side light from @2 and leave room for @3 on the tablet.”
+In a folder with images, box-select up to five cards or Shift-click them. One draft child appears with numbered links. In the bottom bar type **@1 background, @2 monitor, @3 lighting** and press Enter. **Generate via Codex** queues the request and copies the instruction. Send it in Codex to run generation. Shift+Enter adds a line. The draft survives reload in this tab.
+
+You can also type **@** and click a card or search by title to link it while writing. Dragging a line between two images starts the same draft. Drag more lines into the child or click additional images. Click a thumbnail to insert its number. Toggle the monitor icon to keep a screenshot local. Use **Merge / Place** with two images for a local composite.
+
+With Framekeep MCP in Codex, ask “Generate the queued shot in My Folder”. Use **get_codex_request** with the exact folder name in **folder**. If multiple shots are queued, ask which prompt to use. Reuse the returned workspace and request when publishing. Restart the MCP server after updating its tools.
+
+For detailed controls choose **Generate → Add image**. Choose Subject, Setting, Lighting, Style or Composition for visual guidance. Give each image a short direction and refer to its number in the scene. For example, “Keep the jar from @1, use the side light from @2 and leave room for @3 on the tablet.”
 
 Choose **Screen** for a screenshot to place locally. The Codex request gives the agent dimensions and your note for that slot and omits its image. Other slots include previews. A trusted project client can still request images independently. These controls describe what the brief includes. They do not restrict project access. ChatGPT refinement here reads the text alone. Comfy Router is text-only.
 

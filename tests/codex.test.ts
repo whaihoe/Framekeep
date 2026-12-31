@@ -187,6 +187,27 @@ test("Codex publication stays in the output folder and applies a frozen selectio
     guided,
     JSON.stringify({ kind: "codex", parent: "", references: frozen, prompt }),
   );
+  const pickup = async (folder: string) =>
+    client.callTool({ name: "get_codex_request", arguments: { folder } });
+  assert.ok((await pickup("wrong name")).isError);
+  const single = await pickup("Local project");
+  assert.equal(
+    JSON.parse((single.content as { text: string }[])[0].text).request,
+    guided,
+  );
+  const other = queueBrief(db, {
+    prompt: "Second",
+    parent: "",
+    references: [],
+  });
+  const ambiguous = await pickup("Local project");
+  assert.equal(
+    JSON.parse((ambiguous.content as { text: string }[])[0].text).status,
+    "ambiguous",
+  );
+  db.prepare("UPDATE job SET status='cancelled' WHERE request_id=?").run(
+    other.request,
+  );
   const guides = await client.callTool({
     name: "get_codex_request",
     arguments: { request: guided },
@@ -215,7 +236,7 @@ test("Resuming a pending visual brief does not create another generation", (t) =
   const db = openProject(":memory:");
   t.after(() => db.close());
   const brief = { prompt: "Test", parent: "", references: [] };
-  const first = queueBrief(db, brief);
+  const first = queueBrief(db, { ...brief, position: { x: 20, y: 400 } });
   assert.deepEqual(queueBrief(db, brief), {
     request: first.request,
     reused: true,

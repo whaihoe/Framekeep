@@ -1,4 +1,5 @@
-import { initialGuides, type Brief } from "./References.tsx";
+import { Composer, useComposer, pending } from "./Composer.tsx";
+import { type Brief } from "./References.tsx";
 import { Projects } from "./Projects.tsx";
 import { Dock, useHand } from "./Dock.tsx";
 import { Icon } from "./Icon.tsx";
@@ -75,6 +76,7 @@ const edges = revisions.flatMap(({ id, parents }) =>
 );
 
 function Workspace() {
+  const composer = useComposer();
   const [compact, setCompact] = React.useState(media.matches);
   useEffect(() => {
     const resize = () => setCompact(media.matches);
@@ -251,6 +253,7 @@ function Workspace() {
         id: p + "-" + i.id,
         source: p,
         target: i.id,
+        label: i.referenceSlots?.[p] ? "@" + i.referenceSlots[p] : undefined,
         style: i.references?.includes(p)
           ? { stroke: "#6481b4", strokeWidth: 2, strokeDasharray: "6 5" }
           : { stroke: "#809588", strokeWidth: 2 },
@@ -463,7 +466,8 @@ function Workspace() {
               shown.map((i) => [i.id, i.title, i.waiting]),
             ])}
             onNodeDoubleClick={(_, node) => {
-              if (items.length && !archive) select(node.id);
+              if (items.length && !archive && node.id !== pending)
+                select(node.id);
             }}
             className={hand ? "panning" : "selecting"}
             panOnScroll
@@ -481,7 +485,27 @@ function Workspace() {
             nodesDraggable={!hand}
             elementsSelectable={!hand}
             defaultNodes={items.length ? images : nodes}
-            defaultEdges={items.length ? links : edges}
+            edges={
+              items.length
+                ? [
+                    ...links,
+                    ...(archive
+                      ? []
+                      : composer.draft.references.map((r) => ({
+                          id: "draft-" + r.id,
+                          source: r.id,
+                          target: pending,
+                          label: "@" + r.slot,
+                          style: { stroke: "#167551", strokeWidth: 2.8 },
+                          labelStyle: {
+                            fill: "#155339",
+                            fontWeight: 650,
+                            fontSize: 16,
+                          },
+                        }))),
+                  ]
+                : edges
+            }
             fitView={!viewport}
             defaultViewport={viewport}
             onMoveEnd={(_, view) => {
@@ -490,8 +514,28 @@ function Workspace() {
             fitViewOptions={fit}
             minZoom={0.05}
             nodesConnectable={!!items.length && !archive && !hand}
-            onConnect={({ source, target }) => combine(source, target)}
-            isValidConnection={(edge) => edge.source !== edge.target}
+            onConnect={({ source, target }) =>
+              composer.attach([source, target])
+            }
+            onNodeClick={(e, n) => {
+              if (
+                !archive &&
+                (composer.pick.current ||
+                  e.shiftKey ||
+                  composer.draft.references.length) &&
+                n.id !== pending &&
+                !hand &&
+                !(e.target as Element).closest("button,.react-flow__handle")
+              ) {
+                if (composer.pick.current) composer.pick.current(n.id);
+                else composer.attach([n.id]);
+              }
+            }}
+            isValidConnection={(edge) =>
+              !composer.busy &&
+              !composer.draft.request &&
+              edge.source !== edge.target
+            }
             connectionRadius={36}
             connectionLineStyle={{ stroke: "#13855f", strokeWidth: 3 }}
             deleteKeyCode={null}
@@ -500,6 +544,7 @@ function Workspace() {
               for (const change of changes) {
                 if (
                   change.type !== "position" ||
+                  change.id === pending ||
                   change.dragging ||
                   !change.position
                 )
@@ -529,16 +574,11 @@ function Workspace() {
             }}
           >
             <Background color="#c9ceca" gap={21} size={1.25} />
+            {items.length > 0 && !archive && (
+              <Composer state={composer} items={shown} combine={combine} />
+            )}
             <Dock
-              guide={
-                items.length && !archive
-                  ? (ids) => {
-                      setBrief({ prompt: "", references: initialGuides(ids) });
-                      setGenerate(true);
-                    }
-                  : undefined
-              }
-              combine={items.length && !archive ? combine : undefined}
+              guide={items.length && !archive ? composer.attach : undefined}
               hand={hand}
               setHand={setHand}
               padding={fit.padding}

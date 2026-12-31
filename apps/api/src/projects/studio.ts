@@ -253,6 +253,10 @@ export async function studio(
       }
       return send(
         queueBrief(db, {
+          position: z
+            .object({ x: z.number().finite(), y: z.number().finite() })
+            .optional()
+            .parse(input.position),
           prompt,
           parent: id,
           edit,

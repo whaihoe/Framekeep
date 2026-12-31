@@ -18,21 +18,28 @@ export async function reviewGuides(db: DatabaseSync, refs: Frozen[]) {
 
 export function queueBrief(
   db: DatabaseSync,
-  brief: { parent: string; prompt: string; edit?: Edit; references: Frozen[] },
+  brief: {
+    position?: { x: number; y: number };
+    parent: string;
+    prompt: string;
+    edit?: Edit;
+    references: Frozen[];
+  },
 ) {
-  const command = JSON.stringify({ kind: "codex", ...brief });
+  const { position, ...content } = brief;
+  const command = JSON.stringify({ kind: "codex", ...content });
   db.exec("BEGIN IMMEDIATE");
   try {
     const existing = db
       .prepare(
-        "SELECT request_id FROM job WHERE status IN ('queued','failed') AND command=? ORDER BY rowid DESC LIMIT 1",
+        "SELECT request_id FROM job WHERE status IN ('queued','failed') AND json_remove(command,'$.position')=? ORDER BY rowid DESC LIMIT 1",
       )
       .get(command);
     const request = existing ? String(existing.request_id) : randomUUID();
     if (!existing)
       db.prepare(
         "INSERT INTO job(request_id,command,status) VALUES (?,?,'queued')",
-      ).run(request, command);
+      ).run(request, JSON.stringify({ kind: "codex", ...content, position }));
     db.exec("COMMIT");
     return { request, reused: !!existing };
   } catch (e) {

@@ -15,6 +15,7 @@ export const referenceSchema = z
       crop: crop.optional(),
       slot: z.number().int().min(1).max(5),
       role: z.enum([
+        "Guide",
         "Subject",
         "Setting",
         "Lighting",
@@ -107,7 +108,9 @@ export function instruction(ref: Frozen) {
     " · " +
     (ref.role === "Screen"
       ? "Reserve a blank display of this aspect ratio. Do not draw interface or lettering. The original stays local for placement."
-      : "Use only for " + ref.role.toLowerCase() + ".") +
+      : ref.role === "Guide"
+        ? "Follow this numbered image’s direction in the prompt."
+        : "Use only for " + ref.role.toLowerCase() + ".") +
     " " +
     ref.note
   );
