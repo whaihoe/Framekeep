@@ -1,10 +1,4 @@
-import React, {
-  useEffect,
-  useState,
-  useRef,
-  useContext,
-  createContext,
-} from "react";
+import { useEffect, useState, useRef, useContext, createContext } from "react";
 import { call, type Edit } from "./client.ts";
 import type { Brief } from "./References.tsx";
 import { normalizeMentions, directed } from "./quickBrief.ts";

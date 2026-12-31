@@ -27,7 +27,7 @@ export const referenceSchema = z
     }),
   )
   .max(5);
-export type Ref = z.infer<typeof referenceSchema>[number];
+type Ref = z.infer<typeof referenceSchema>[number];
 export type Frozen = Ref & { title: string; width: number; height: number };
 export function freeze(
   db: DatabaseSync,

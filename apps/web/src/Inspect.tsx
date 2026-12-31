@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { call } from "./client.ts";
 import type { Point } from "../../../packages/pixels/src/screen.ts";
 export function Inspect({

@@ -2,7 +2,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 import { Problem } from "./problem.ts";
 
-export const decision = z.object({
+const decision = z.object({
   state: z.enum(["undecided", "approved", "rejected", "reusable"]),
   note: z.string().trim().max(500),
   active: z.boolean(),

@@ -73,7 +73,7 @@ export async function call(action: string, id: string, data: object = {}) {
     return URL.createObjectURL(await response.blob());
   return response.json();
 }
-export async function load(url: string) {
+async function load(url: string) {
   const img = new Image();
   img.src = url;
   await img.decode();

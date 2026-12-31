@@ -3,7 +3,7 @@ import { References } from "./References.tsx";
 import type { Item } from "./client.ts";
 import { Plan } from "./Plan.tsx";
 import { Codex } from "./Codex.tsx";
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { call, type Edit } from "./client.ts";
 type Props = {
   items: Item[];

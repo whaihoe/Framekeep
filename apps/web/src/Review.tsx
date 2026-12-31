@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import type { Brief } from "./References.tsx";
 import { call } from "./client.ts";
 

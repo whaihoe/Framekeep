@@ -1,0 +1,8 @@
+{
+  "entry": [
+    "apps/web/src/main.tsx!",
+    "apps/web/vite.config.ts!",
+    "apps/mcp/src/{capture,main}.ts!",
+    "tests/*.mjs"
+  ]
+}

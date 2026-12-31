@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { call } from "./client.ts";
 import "./plan.css";
 type Props = { id?: string; prompt: string; apply: (text: string) => void };
