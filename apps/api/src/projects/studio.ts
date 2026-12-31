@@ -1,4 +1,8 @@
 import {
+  queueBrief,
+  reviewGuides,
+} from "../../../../packages/storage/src/briefs.ts";
+import {
   freeze,
   sets,
   saveSet,
@@ -217,9 +221,19 @@ export async function studio(
     }
     if (action === "reference-sets") return send(sets(db));
     if (action === "save-set") return send(saveSet(db, input));
+    if (action === "review-guides")
+      return send(
+        await reviewGuides(
+          db,
+          freeze(
+            db,
+            input.references,
+            z.string().max(2000).parse(input.prompt),
+          ),
+        ),
+      );
     if (action === "codex") {
       const prompt = z.string().trim().min(1).max(2000).parse(input.prompt);
-      const request = randomUUID();
       let edit;
       if (id) {
         const data = recipe.parse(input.edit);
@@ -237,19 +251,14 @@ export async function studio(
             other: "",
           };
       }
-      db.prepare(
-        "INSERT INTO job(request_id,command,status) VALUES (?,?,'queued')",
-      ).run(
-        request,
-        JSON.stringify({
-          kind: "codex",
+      return send(
+        queueBrief(db, {
           prompt,
           parent: id,
           edit,
           references: freeze(db, input.references ?? [], prompt, id),
         }),
       );
-      return send({ request });
     }
     if (action === "codex-result") {
       const result = db

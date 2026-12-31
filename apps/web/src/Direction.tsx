@@ -1,3 +1,4 @@
+import { handoff } from "./Codex.tsx";
 import React, { useState, useEffect } from "react";
 import { call } from "./client.ts";
 
@@ -77,7 +78,7 @@ export function Direction({ id }: { id: string }) {
 
 export function Requests() {
   const [rows, setRows] = useState<
-    { request: string; status: string; prompt: string }[]
+    { request: string; parent: string; status: string; prompt: string }[]
   >([]);
   const [error, report] = useState("");
   const load = () =>
@@ -102,6 +103,18 @@ export function Requests() {
             {row.status} · {row.request}
           </small>
           <p>{row.prompt.slice(0, 120)}</p>
+          <button
+            onClick={() =>
+              navigator.clipboard
+                .writeText(handoff(row.request, row.parent))
+                .then(() =>
+                  report("Copied existing request " + row.request.slice(0, 8)),
+                )
+                .catch(() => report("Clipboard unavailable."))
+            }
+          >
+            Copy existing request
+          </button>
           <button
             type="button"
             onClick={() =>

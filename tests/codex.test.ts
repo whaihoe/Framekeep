@@ -1,3 +1,4 @@
+import { queueBrief, reviewGuides } from "../packages/storage/src/briefs.ts";
 import { freeze, saveSet } from "../packages/storage/src/references.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -177,6 +178,8 @@ test("Codex publication stays in the output folder and applies a frozen selectio
   assert.throws(() => freeze(db, [references[0], references[0]], prompt));
   assert.throws(() => freeze(db, [{ ...references[0], id: randomUUID() }], ""));
   const frozen = freeze(db, references, prompt);
+  const visual = await reviewGuides(db, frozen);
+  assert.equal(visual[1].preview, null);
   const guided = randomUUID();
   db.prepare(
     "INSERT INTO job(request_id,command,status) VALUES (?,?,'queued')",
@@ -197,6 +200,7 @@ test("Codex publication stays in the output folder and applies a frozen selectio
     (parts[2] as unknown as { data: string }).data,
     "base64",
   );
+  assert.equal(visual[0].preview, guide.toString("base64"));
   assert.equal((await sharp(guide).metadata()).width, 1);
   assert.match(parts[1].text, /Warm light/);
   assert.equal(JSON.parse(parts[3].text).withheld, true);
@@ -205,4 +209,23 @@ test("Codex publication stays in the output folder and applies a frozen selectio
   assert.deepEqual(guidedRow.references, [parent, rows[1].id]);
   assert.deepEqual(guidedRow.parents, []);
   assert.deepEqual(source(db, String(guidedRow.id)).recipe.references, frozen);
+});
+
+test("Resuming a pending visual brief does not create another generation", (t) => {
+  const db = openProject(":memory:");
+  t.after(() => db.close());
+  const brief = { prompt: "Test", parent: "", references: [] };
+  const first = queueBrief(db, brief);
+  assert.deepEqual(queueBrief(db, brief), {
+    request: first.request,
+    reused: true,
+  });
+  assert.notEqual(
+    queueBrief(db, { ...brief, prompt: "New" }).request,
+    first.request,
+  );
+  db.prepare("UPDATE job SET status='cancelled' WHERE request_id=?").run(
+    first.request,
+  );
+  assert.notEqual(queueBrief(db, brief).request, first.request);
 });

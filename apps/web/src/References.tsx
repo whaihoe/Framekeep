@@ -1,3 +1,4 @@
+import { Review } from "./Review.tsx";
 import { Focus, type Crop } from "./Focus.tsx";
 import React, { useEffect, useState, useRef } from "react";
 import { api, call, type Item } from "./client.ts";
@@ -94,7 +95,18 @@ export function References({
     }
   }
   return (
-    <section className="refTray" aria-label="References">
+    <section
+      className="refTray"
+      aria-label="References"
+      onPaste={(e) => {
+        const image = e.clipboardData.files[0];
+        if (image && pick && !busy) {
+          e.preventDefault();
+          e.stopPropagation();
+          void importRef(image);
+        }
+      }}
+    >
       <div className="refHead">
         <strong>
           References <small>{refs.length} / 5</small>
@@ -243,7 +255,9 @@ export function References({
             ))}
           </div>
           {!available.length && (
-            <small>Drop a still image here or import a file.</small>
+            <small>
+              Drop a still image, paste into search or import a file.
+            </small>
           )}
         </div>
       )}
@@ -254,6 +268,7 @@ export function References({
             receives guide previews. Screen images stay local for placement
             after generation.
           </p>
+          <Review key={JSON.stringify(brief)} brief={brief} />
           <details>
             <summary>Save as a reusable set</summary>
             <div className="refHead">

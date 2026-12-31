@@ -224,3 +224,23 @@
 .studio .refTray .refHead input {
   min-width: 0;
 }
+
+.briefReview > div {
+  display: grid;
+  grid-template-columns: 30% minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid #d6e1db;
+  overflow-wrap: anywhere;
+}
+.briefReview img {
+  width: 100%;
+  object-fit: contain;
+  max-height: 148px;
+  border-radius: 6px;
+}
+.briefReview b {
+  font-size: 12px;
+  color: #23674e;
+}
