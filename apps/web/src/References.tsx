@@ -265,9 +265,9 @@ export function References({
       {refs.length > 0 && (
         <>
           <p>
-            Use {refs.map((r) => "@" + r.slot).join(", ")} in the scene. Codex
-            receives guide previews. Screen images stay local for placement
-            after generation.
+            Use {refs.map((r) => "@" + r.slot).join(", ")} in the scene. The
+            model receives guide previews. Screen images stay local for
+            placement after generation.
           </p>
           <Review key={JSON.stringify(brief)} brief={brief} />
           <details>

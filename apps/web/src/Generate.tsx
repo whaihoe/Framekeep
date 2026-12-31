@@ -1,3 +1,4 @@
+import { LocalControls, LocalStatus, useEngine } from "./Local.tsx";
 import { References, type Brief } from "./References.tsx";
 import type { Item } from "./client.ts";
 import { Requests } from "./Direction.tsx";
@@ -19,7 +20,10 @@ export function Generate({
   done: (child?: string) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [codex, setCodex] = useState(true);
+  const engine = useEngine();
+  const [router, setRouter] = useState(false);
+  const codex = !router && !engine.local;
+  const local = !router && engine.local;
   const [prompt, setPrompt] = useState(initial.prompt);
   const [references, setReferences] = useState(initial.references);
   const [key, setKey] = useState("");
@@ -32,7 +36,7 @@ export function Generate({
       .then(({ pending }) => {
         if (pending.length)
           setWarning(
-            "Check unconfirmed Comfy requests before submitting again: " +
+            "Check unconfirmed paid Comfy Router requests before submitting again: " +
               pending.join(", "),
           );
       })
@@ -62,7 +66,7 @@ export function Generate({
       ref={dialog}
       onCancel={(e) => {
         e.preventDefault();
-        if (!busy) done();
+        if (!busy && !engine.busy) done();
       }}
     >
       <h2>
@@ -70,22 +74,35 @@ export function Generate({
       </h2>
       <div className="switch">
         <button
-          disabled={busy}
+          disabled={busy || engine.busy}
+          aria-pressed={local}
+          onClick={() => {
+            setRouter(false);
+            engine.setLocal(true);
+          }}
+        >
+          Local ComfyUI
+        </button>
+        <button
+          disabled={busy || engine.busy || !!engine.job}
           aria-pressed={codex}
-          onClick={() => setCodex(true)}
+          onClick={() => {
+            setRouter(false);
+            engine.setLocal(false);
+          }}
         >
           Codex
         </button>
         <button
-          disabled={busy}
-          aria-pressed={!codex}
+          disabled={busy || engine.busy || !!engine.job}
+          aria-pressed={router}
           title={
             references.length
               ? "Remove image references to use this text-only provider"
               : undefined
           }
           onClick={() => {
-            if (!references.length) setCodex(false);
+            if (!references.length) setRouter(true);
             else
               setWarning(
                 "Comfy Router accepts text only. Remove references to switch.",
@@ -95,8 +112,8 @@ export function Generate({
           Comfy Router
         </button>
       </div>
-      {codex && warning && <p role="alert">{warning}</p>}
-      {codex && (
+      {!router && warning && <p role="alert">{warning}</p>}
+      {!router && (
         <References
           items={items}
           brief={{ references, prompt }}
@@ -108,8 +125,8 @@ export function Generate({
           }}
         />
       )}
-      {!codex && <p>Comfy Router · Nano Banana 2 · Square</p>}
-      {codex && (
+      {router && <p>Comfy Router · Nano Banana 2 · Square</p>}
+      {!router && (
         <div className="presets" aria-label="Portfolio scenes">
           {["Monitor", "Tablet", "Phone"].map((device, i) => (
             <button
@@ -142,7 +159,26 @@ export function Generate({
           setConfirmed(false);
         }}
       />
-      {codex ? (
+      {local ? (
+        <>
+          <LocalControls />
+          <LocalStatus />
+          <div className="row">
+            <button disabled={engine.busy} onClick={() => done()}>
+              Close
+            </button>
+            <button
+              className="primary"
+              disabled={engine.busy || !!engine.job || !prompt.trim()}
+              onClick={async () => {
+                if (await engine.start({ prompt, references })) done();
+              }}
+            >
+              {engine.busy ? "Checking…" : "Generate locally"}
+            </button>
+          </div>
+        </>
+      ) : codex ? (
         <>
           <p>
             Guide the scene with images or start with a device preset. ChatGPT

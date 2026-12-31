@@ -1,0 +1,173 @@
+.localControls {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.localControls small,
+.localStatus {
+  color: #235b47;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.localOptions,
+.localStatus,
+.engineRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.localOptions:empty {
+  display: none;
+}
+.localOptions select,
+.engineRow select,
+.localOptions label input {
+  font: inherit;
+  color: #174c39;
+  background: #f0f5f2;
+  border: 1px solid #d6e2db;
+  border-radius: 9px;
+  padding: 7px;
+  max-width: 100%;
+}
+.localOptions label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+.localOptions label input {
+  width: 72px;
+}
+.engineRow {
+  font-size: 13px;
+  padding: 0 4px;
+}
+.engineRow select {
+  padding: 5px 7px;
+}
+.engineRow .localControls {
+  display: contents;
+}
+.localStatus {
+  background: #eef6f1;
+  padding: 8px 12px;
+  border-radius: 12px;
+  justify-content: space-between;
+  gap: 5px;
+}
+.localStatus span {
+  flex: 1;
+  min-width: 100px;
+}
+.localStatus button {
+  font: inherit;
+  border: 0;
+  background: white;
+  color: #713826;
+  border-radius: 8px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.localFloat {
+  position: absolute;
+  z-index: 8;
+  bottom: 90px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(490px, 90%);
+  box-shadow: 0 4px 18px #183c3120;
+  border-radius: 12px;
+}
+.generate .switch {
+  flex-wrap: wrap;
+}
+@media (max-width: 550px) {
+  .engineRow {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .engineRow select {
+    max-width: 154px;
+  }
+}
+
+.generate .switch {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr 1.2fr;
+  gap: 3px;
+}
+.generate .switch button {
+  width: auto;
+  padding: 6px;
+  min-width: 0;
+  font-size: 13px;
+}
+.generate .localOptions button,
+.localStatus button {
+  width: auto;
+  font-size: 13px;
+  padding: 9px 12px;
+}
+.generate .localOptions button {
+  flex: 1;
+}
+.generate .localOptions label {
+  margin: 0;
+}
+.engineRow .localOptions label input {
+  width: 60px;
+  box-sizing: border-box;
+  padding: 5px;
+  font-size: 13px;
+}
+.engineRow small {
+  flex-basis: 100%;
+}
+.engineRow .localOptions label {
+  font-size: 12px;
+}
+main section .arrival {
+  right: 18px;
+  top: 18px;
+  bottom: auto;
+  left: auto;
+  translate: 0 0;
+  max-width: min(40%, 380px);
+}
+main section .arrival span {
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  main section .arrival {
+    top: 68px;
+    max-width: 85%;
+  }
+  .generate .switch button {
+    font-size: 12px;
+  }
+  .engineRow .localOptions label {
+    display: none;
+  }
+}
+.localStatus span::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background: #25815a;
+  border-radius: 50%;
+  margin-right: 7px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .localStatus span::before {
+    animation: pendingLight 1.8s ease-in-out infinite alternate;
+  }
+}
+@keyframes pendingLight {
+  to {
+    opacity: 0.35;
+  }
+}

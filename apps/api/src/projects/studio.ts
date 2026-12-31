@@ -1,3 +1,4 @@
+import { activeLocal, startLocal, pollLocal, inspectLocal } from "./local.ts";
 import {
   queueBrief,
   reviewGuides,
@@ -148,6 +149,13 @@ export async function studio(
       chunks.push(chunk);
     }
     const input = JSON.parse(Buffer.concat(chunks).toString());
+    if (action === "local-check") return send(await inspectLocal(input.port));
+    if (action === "local-active") return send(activeLocal(db));
+    if (action === "local-start") return send(await startLocal(db, id, input));
+    if (action === "local-poll" || action === "local-cancel")
+      return send(
+        await pollLocal(db, input.request, action === "local-cancel"),
+      );
     if (action === "scenes" || action === "save-scene") {
       if (action === "save-scene") {
         const name = z.string().trim().min(1).max(60).parse(input.name);
