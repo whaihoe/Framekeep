@@ -49,3 +49,27 @@ ComfyUI/
 *.7[zZ]
 *.[tT][aA][rR]
 *.[gG][zZ]
+
+# Reviewed synthetic demo only
+!/docs/canvas.png
+
+# Local tooling and sensitive files
+.icm/
+.codex/
+.vscode/
+.idea/
+.ssh/
+.aws/
+.npmrc
+.netrc
+credentials.json
+id_rsa
+id_ed25519
+*.pem
+*.key
+*.pfx
+*.p12
+*.log
+*.har
+*.bak
+*.dump
