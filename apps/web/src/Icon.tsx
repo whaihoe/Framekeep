@@ -1,4 +1,3 @@
-import React from "react";
 const paths = {
   cross: "M12 2V9M12 15V22M2 12H9M15 12H22M12 12h.01",
   hand: "M6 13V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v6-4a1.5 1.5 0 0 1 3 0v7c0 5-2 8-6 8H10c-2 0-3-1-4-3l-4-6q0-3 2-2Z",

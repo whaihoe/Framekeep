@@ -1,5 +1,5 @@
 import { handoff } from "./Codex.tsx";
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { call } from "./client.ts";
 
 export function Direction({ id }: { id: string }) {

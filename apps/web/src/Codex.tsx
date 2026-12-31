@@ -1,5 +1,5 @@
 import type { Guide } from "./References.tsx";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { workspace, call, type Edit } from "./client.ts";
 import { Icon } from "./Icon.tsx";
 

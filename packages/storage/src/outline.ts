@@ -2,7 +2,7 @@ import { z } from "zod";
 import sharp from "sharp";
 import type { DatabaseSync } from "node:sqlite";
 import { decode, source, Problem } from "./render.ts";
-export const point = z.object({
+const point = z.object({
   x: z.number().min(0).max(1),
   y: z.number().min(0).max(1),
 });

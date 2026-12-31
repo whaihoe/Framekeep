@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import { call, workspace, rootApi } from "./client.ts";
 type Folder = {
   id: string;

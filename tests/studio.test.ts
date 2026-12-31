@@ -257,7 +257,7 @@ test("Comfy generation requires confirmation, never stores the key and deduplica
     confirmed: true,
   };
   let calls = 0;
-  globalThis.fetch = async (url, init) => {
+  globalThis.fetch = async (_url, init) => {
     calls++;
     assert.equal(
       (init!.headers as Record<string, string>)["Idempotency-Key"],

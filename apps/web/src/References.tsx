@@ -1,6 +1,6 @@
 import { Review } from "./Review.tsx";
 import { Focus, type Crop } from "./Focus.tsx";
-import React, { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { api, call, type Item } from "./client.ts";
 import "./references.css";
 
@@ -21,9 +21,6 @@ const roles = [
   "Composition",
   "Screen",
 ];
-export function initialGuides(ids: string[]): Guide[] {
-  return ids.map((id, i) => ({ id, slot: i + 1, role: roles[i], note: "" }));
-}
 export function References({
   items,
   brief,

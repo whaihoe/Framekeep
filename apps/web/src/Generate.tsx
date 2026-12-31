@@ -5,7 +5,7 @@ import { Requests } from "./Direction.tsx";
 import { Plan } from "./Plan.tsx";
 import { Codex } from "./Codex.tsx";
 import { Icon } from "./Icon.tsx";
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { call } from "./client.ts";
 
 export function Generate({

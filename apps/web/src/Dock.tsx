@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Panel, useNodes, useReactFlow, useViewport } from "@xyflow/react";
 import { Icon } from "./Icon.tsx";
 export function useHand(enabled: boolean) {

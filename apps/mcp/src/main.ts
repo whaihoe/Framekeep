@@ -139,7 +139,6 @@ import {
   commitEdit,
   screenSchema,
 } from "../../../packages/storage/src/render.ts";
-import type { DatabaseSync } from "node:sqlite";
 
 if (catalog)
   server.registerTool(
