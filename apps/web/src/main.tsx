@@ -1,3 +1,4 @@
+import { initialGuides, type Brief } from "./References.tsx";
 import { Projects } from "./Projects.tsx";
 import { Dock, useHand } from "./Dock.tsx";
 import { Icon } from "./Icon.tsx";
@@ -112,6 +113,10 @@ function Workspace() {
     select(source);
   }
   const [selected, select] = React.useState("");
+  const [brief, setBrief] = React.useState<Brief>({
+    prompt: "",
+    references: [],
+  });
   const [generate, setGenerate] = React.useState(false);
   const [gallery, setGallery] = React.useState(false);
   const [archive, setArchive] = React.useState(false);
@@ -240,13 +245,15 @@ function Workspace() {
     return id;
   }
   const links = shown.flatMap((i) =>
-    [...new Set(i.parents.map(visibleParent))]
+    [...new Set([...i.parents.map(visibleParent), ...(i.references ?? [])])]
       .filter((p) => p !== i.id && shown.some((n) => n.id === p))
       .map((p) => ({
         id: p + "-" + i.id,
         source: p,
         target: i.id,
-        style: { stroke: "#809588", strokeWidth: 2 },
+        style: i.references?.includes(p)
+          ? { stroke: "#6481b4", strokeWidth: 2, strokeDasharray: "6 5" }
+          : { stroke: "#809588", strokeWidth: 2 },
       })),
   );
   const images = shown.map(({ id, title, position, waiting, parents }) => ({
@@ -299,6 +306,9 @@ function Workspace() {
     >
       {generate && (
         <Generate
+          items={items}
+          initial={brief}
+          refresh={() => refresh()}
           done={(child) => {
             setGenerate(false);
             if (child) {
@@ -310,6 +320,12 @@ function Workspace() {
       )}{" "}
       {active && (
         <Editor
+          remix={(b) => {
+            setPair(undefined);
+            select("");
+            setBrief(b);
+            setGenerate(true);
+          }}
           partner={pair?.source === active.id ? pair.target : undefined}
           key={active.id + reload}
           reload={() => setReload((v) => v + 1)}
@@ -358,7 +374,10 @@ function Workspace() {
               <button
                 className="create"
                 disabled={busy}
-                onClick={() => setGenerate(true)}
+                onClick={() => {
+                  setBrief({ prompt: "", references: [] });
+                  setGenerate(true);
+                }}
               >
                 <Icon name="spark" />
                 Generate
@@ -511,6 +530,14 @@ function Workspace() {
           >
             <Background color="#c9ceca" gap={21} size={1.25} />
             <Dock
+              guide={
+                items.length && !archive
+                  ? (ids) => {
+                      setBrief({ prompt: "", references: initialGuides(ids) });
+                      setGenerate(true);
+                    }
+                  : undefined
+              }
               combine={items.length && !archive ? combine : undefined}
               hand={hand}
               setHand={setHand}

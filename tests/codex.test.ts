@@ -1,3 +1,4 @@
+import { freeze, saveSet } from "../packages/storage/src/references.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -158,4 +159,39 @@ test("Codex publication stays in the output folder and applies a frozen selectio
   assert.ok(!added.isError);
   assert.deepEqual(await standalone(), added);
   assert.equal(list(db).length, 4);
+  const references = [
+    { slot: 1, id: parent, role: "Style", note: "Warm light" },
+    { slot: 3, id: rows[1].id, role: "Screen", note: "Keep blank" },
+  ];
+  const prompt = "Use @1 on the wall. Reserve @3.";
+  const set = { name: "Campaign", references, prompt };
+  assert.equal(saveSet(db, set).length, 1);
+  assert.throws(() => saveSet(db, set));
+  assert.throws(() => freeze(db, references, "Remove @2"));
+  assert.throws(() => freeze(db, [references[0], references[0]], prompt));
+  assert.throws(() => freeze(db, [{ ...references[0], id: randomUUID() }], ""));
+  const frozen = freeze(db, references, prompt);
+  const guided = randomUUID();
+  db.prepare(
+    "INSERT INTO job(request_id,command,status) VALUES (?,?,'queued')",
+  ).run(
+    guided,
+    JSON.stringify({ kind: "codex", parent: "", references: frozen, prompt }),
+  );
+  const guides = await client.callTool({
+    name: "get_codex_request",
+    arguments: { request: guided },
+  });
+  const parts = guides.content as { type: string; text: string }[];
+  assert.deepEqual(
+    parts.map((c) => c.type),
+    ["text", "text", "image", "text"],
+  );
+  assert.match(parts[1].text, /Warm light/);
+  assert.equal(JSON.parse(parts[3].text).withheld, true);
+  assert.ok(!(await publish("ok.png", guided)).isError);
+  const guidedRow = list(db).at(-1)!;
+  assert.deepEqual(guidedRow.references, [parent, rows[1].id]);
+  assert.deepEqual(guidedRow.parents, []);
+  assert.deepEqual(source(db, String(guidedRow.id)).recipe.references, frozen);
 });

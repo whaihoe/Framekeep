@@ -90,6 +90,14 @@ To inspect imports, start the web app first, then append `"--project"` after the
 
 To allow local editing, add both `"--project"` and `"--local-edits"`. This grants the client access to full PNG exports, polygon creation, pixel comparisons, selection names and IDs through `list_selections` and permission to create branches through `create_local_branch`. For example, ask it to merge a saved label selection from one image with a second source. Reuse the same request UUID when retrying. The tools cannot make paid requests. Refocus or reload the canvas to see the result.
 
+## Direct a shot with references
+
+Select up to five cards and choose **Use as references**, or choose **Generate → Add image**. Choose Subject, Setting, Lighting, Style or Composition for visual guidance. Give each image a short direction and refer to its number in the scene. For example, “Keep the jar from @1, use the side light from @2 and leave room for @3 on the tablet.”
+
+Choose **Screen** for a screenshot to place locally. The Codex request gives the agent dimensions and your note for that slot and omits its image. Other slots include previews. A trusted project client can still request images independently. These controls describe what the brief includes. They do not restrict project access. ChatGPT refinement here reads the text alone. Comfy Router is text-only.
+
+Save the prompt and assignments as a named set before starting another shot. Numbered slots stay fixed when replacing a guide. Use **Copy for Codex** to create a frozen request. A changed brief needs a new request. Reopen a result to reuse its brief or place the original screen, adjust the corners and preview. Dashed lines indicate guidance. Solid lines identify actual source images. Guide roles are suggestions and carry no exact-pixel guarantee.
+
 ## Bring images back from Codex
 
 Use a trusted local Codex client with image generation enabled. From the repository root with Node 24, register the server once. The following command works in macOS Terminal and Windows PowerShell with the Codex CLI on PATH. Check for an existing entry with `codex mcp get framekeep` before adding one.

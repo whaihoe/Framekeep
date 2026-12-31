@@ -49,6 +49,7 @@ export function useHand(enabled: boolean) {
   return { hand: hand || space, setHand };
 }
 export function Dock({
+  guide,
   combine,
   hand,
   setHand,
@@ -57,6 +58,7 @@ export function Dock({
   hand: boolean;
   setHand: (value: boolean) => void;
   padding: number;
+  guide?: (ids: string[]) => void;
   combine?: (a: string, b: string) => void;
 }) {
   const { zoom } = useViewport();
@@ -91,6 +93,16 @@ export function Dock({
           onClick={() => combine(picked[0].id, picked[1].id)}
         >
           Combine
+        </button>
+      )}
+      {guide && picked.length > 0 && !hand && (
+        <button
+          className="guideAction"
+          disabled={picked.length > 5}
+          title="Use up to five images as references"
+          onClick={() => guide(picked.map((n) => n.id))}
+        >
+          {picked.length > 5 ? "Pick up to 5" : "Use as references"}
         </button>
       )}
       <i />

@@ -1,3 +1,4 @@
+import type { Brief } from "./References.tsx";
 import { Organize } from "./Projects.tsx";
 import { Direction } from "./Direction.tsx";
 import { Inspect } from "./Inspect.tsx";
@@ -20,6 +21,7 @@ import { Connections } from "./Connections.tsx";
 import "./editor.css";
 
 type Props = {
+  remix: (brief: Brief) => void;
   partner?: string;
   item: Item;
   items: Item[];
@@ -28,6 +30,7 @@ type Props = {
   refresh: (selected?: string) => Promise<void>;
 };
 export function Editor({
+  remix,
   partner,
   item,
   items,
@@ -59,7 +62,7 @@ export function Editor({
   });
   const [details, setDetails] = useState<{
     jobs: { id: string; state: string }[];
-    recipe: { count?: number; edit?: Edit };
+    recipe: Partial<Brief> & { count?: number; edit?: Edit };
   }>();
   const [ready, setReady] = useState(false);
   const [message, report] = useState("");
@@ -674,6 +677,51 @@ export function Editor({
               </>
             )}
           </details>
+          {details?.recipe.references?.length ? (
+            <div className="codex-box">
+              <b>Reference brief</b>
+              <p>{details.recipe.prompt}</p>
+              {details.recipe.references.map((r) => (
+                <div key={r.slot}>
+                  <p>
+                    @{r.slot} · {r.role} ·{" "}
+                    {items.find((i) => i.id === r.id)?.title}
+                  </p>
+                  {r.role === "Screen" && (
+                    <button
+                      onClick={() => {
+                        if (!others.some((i) => i.id === r.id)) {
+                          report("Restore the screenshot first.");
+                          return;
+                        }
+                        setTool("Move");
+                        change({
+                          mode: "place",
+                          other: r.id,
+                          screen: defaultScreen,
+                        });
+                      }}
+                    >
+                      Place original screen @{r.slot}
+                    </button>
+                  )}
+                </div>
+              ))}
+              <button
+                onClick={() =>
+                  work(async () => {
+                    if (await draft.flush())
+                      remix({
+                        prompt: details.recipe.prompt ?? "",
+                        references: details.recipe.references!,
+                      });
+                  })
+                }
+              >
+                Reuse brief
+              </button>
+            </div>
+          ) : null}
           <Organize id={id} title={title} />
           <Direction id={id} />
           {[prior?.id, item.successor].map(

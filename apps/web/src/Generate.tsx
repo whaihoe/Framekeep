@@ -1,3 +1,5 @@
+import { References, type Brief } from "./References.tsx";
+import type { Item } from "./client.ts";
 import { Requests } from "./Direction.tsx";
 import { Plan } from "./Plan.tsx";
 import { Codex } from "./Codex.tsx";
@@ -5,10 +7,21 @@ import { Icon } from "./Icon.tsx";
 import React, { useEffect, useRef, useState } from "react";
 import { call } from "./client.ts";
 
-export function Generate({ done }: { done: (child?: string) => void }) {
+export function Generate({
+  done,
+  items,
+  initial,
+  refresh,
+}: {
+  items: Item[];
+  initial: Brief;
+  refresh: () => Promise<void>;
+  done: (child?: string) => void;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [codex, setCodex] = useState(true);
-  const [prompt, setPrompt] = useState("");
+  const [prompt, setPrompt] = useState(initial.prompt);
+  const [references, setReferences] = useState(initial.references);
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [warning, setWarning] = useState("");
@@ -66,11 +79,35 @@ export function Generate({ done }: { done: (child?: string) => void }) {
         <button
           disabled={busy}
           aria-pressed={!codex}
-          onClick={() => setCodex(false)}
+          title={
+            references.length
+              ? "Remove image references to use this text-only provider"
+              : undefined
+          }
+          onClick={() => {
+            if (!references.length) setCodex(false);
+            else
+              setWarning(
+                "Comfy Router accepts text only. Remove references to switch.",
+              );
+          }}
         >
           Comfy Router
         </button>
       </div>
+      {codex && warning && <p role="alert">{warning}</p>}
+      {codex && (
+        <References
+          items={items}
+          brief={{ references, prompt }}
+          refresh={refresh}
+          update={(next) => {
+            setReferences(next.references);
+            setPrompt(next.prompt);
+            setWarning("");
+          }}
+        />
+      )}
       {!codex && <p>Comfy Router · Nano Banana 2 · Square</p>}
       {codex && (
         <div className="presets" aria-label="Portfolio scenes">
@@ -83,7 +120,7 @@ export function Generate({ done }: { done: (child?: string) => void }) {
                     [
                       "16:10 desktop monitor",
                       "4:3 landscape tablet",
-                      "9:19.5 portrait phone",
+                      "modern 9:19.5 portrait phone with thin bezels and a pill-shaped Dynamic Island above the site navigation",
                     ][i] +
                     " in soft directional light, tactile materials and realistic shadows. Keep all four glass corners visible in a subtle three-quarter view. Leave the screen completely blank and dark. No UI, text or logos. I will map a real screenshot onto the glass. ",
                 )
@@ -108,11 +145,11 @@ export function Generate({ done }: { done: (child?: string) => void }) {
       {codex ? (
         <>
           <p>
-            For a portfolio scene, start with a device above. Add the real
-            screenshot later in Place → Screen.
+            Guide the scene with images or start with a device preset. ChatGPT
+            refinement uses the text only.
           </p>
           <Plan prompt={prompt} apply={setPrompt} />
-          <Codex prompt={prompt} open={done} />
+          <Codex references={references} prompt={prompt} open={done} />
           <Requests />
           <button className="cancel" onClick={() => done()}>
             Close

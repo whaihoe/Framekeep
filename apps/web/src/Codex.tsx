@@ -1,13 +1,16 @@
+import type { Guide } from "./References.tsx";
 import React, { useEffect, useState } from "react";
 import { workspace, call, type Edit } from "./client.ts";
 import { Icon } from "./Icon.tsx";
 
 export function Codex({
+  references = [],
   id = "",
   prompt,
   edit,
   open,
 }: {
+  references?: Guide[];
   id?: string;
   prompt: string;
   edit?: Edit;
@@ -19,6 +22,8 @@ export function Codex({
     copied: boolean;
     original: string;
   }>();
+  const signature = JSON.stringify({ prompt, edit, references });
+  const changed = !!sent && sent.original !== signature;
   const [result, setResult] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -64,7 +69,9 @@ export function Codex({
     setBusy(true);
     setError("");
     try {
-      const { request } = sent ?? (await call("codex", id, { prompt, edit }));
+      const { request } =
+        (!changed && sent) ||
+        (await call("codex", id, { prompt, edit, references }));
       const text =
         "Use workspace " +
         workspace +
@@ -74,7 +81,7 @@ export function Codex({
         (id
           ? "Edit the supplied image at its original dimensions. White in any mask marks protected pixels. "
           : "") +
-        "Call publish_codex_image with the generated PNG path, a short title and the same request " +
+        "Follow numbered guides by role. Keep screen slots blank for local placement. Call publish_codex_image with the generated PNG path, a short title and the same request " +
         request +
         ".";
       let copied = false;
@@ -84,7 +91,7 @@ export function Codex({
       } catch {
         /* Show the instruction for manual copying. */
       }
-      setSent({ request, text, copied, original: sent?.original ?? prompt });
+      setSent({ request, text, copied, original: signature });
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -101,22 +108,24 @@ export function Codex({
       ) : (
         <>
           <p role="status">
-            {sent
-              ? sent.copied
-                ? "Copied. Paste into Codex and send."
-                : "Copy the instruction below and send it in Codex."
-              : id
-                ? "Codex can read the full image, your prompt and any keep mask. The result becomes a new branch."
-                : "Paste the copied request into Codex with Framekeep MCP enabled. The image will appear here."}
+            {changed
+              ? "This brief has unsent changes."
+              : sent
+                ? sent.copied
+                  ? "Copied. Paste into Codex and send."
+                  : "Copy the instruction below and send it in Codex."
+                : id
+                  ? "Codex can read the full image, your prompt and any keep mask. The result becomes a new branch."
+                  : "Paste the copied request into Codex with Framekeep MCP enabled. The image will appear here."}
           </p>
           {sent && (
             <>
               <small>
-                {sent.original !== prompt
-                  ? "Your prompt changed. Prepare another request to use the new wording."
+                {changed
+                  ? "Brief changed. A new request leaves the earlier one open."
                   : "Waiting for this version. You can close the panel while Codex works."}
               </small>
-              {!sent.copied && (
+              {!changed && !sent.copied && (
                 <textarea
                   aria-label="Codex instruction"
                   readOnly
@@ -128,11 +137,17 @@ export function Codex({
           )}
           <button
             className="primary"
-            disabled={busy || (!sent && !prompt.trim())}
+            disabled={busy || ((!sent || changed) && !prompt.trim())}
             onClick={copy}
           >
             <Icon name="copy" />
-            {busy ? "Preparing…" : sent ? "Copy again" : "Copy for Codex"}
+            {busy
+              ? "Preparing…"
+              : changed
+                ? "Copy revised brief"
+                : sent
+                  ? "Copy again"
+                  : "Copy for Codex"}
           </button>
           {sent && (
             <button

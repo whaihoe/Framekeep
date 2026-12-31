@@ -1,4 +1,9 @@
 import {
+  freeze,
+  sets,
+  saveSet,
+} from "../../../../packages/storage/src/references.ts";
+import {
   folderIndex,
   renameFolder,
   copyImage,
@@ -210,6 +215,8 @@ export async function studio(
         );
       }
     }
+    if (action === "reference-sets") return send(sets(db));
+    if (action === "save-set") return send(saveSet(db, input));
     if (action === "codex") {
       const prompt = z.string().trim().min(1).max(2000).parse(input.prompt);
       const request = randomUUID();
@@ -234,7 +241,13 @@ export async function studio(
         "INSERT INTO job(request_id,command,status) VALUES (?,?,'queued')",
       ).run(
         request,
-        JSON.stringify({ kind: "codex", prompt, parent: id, edit }),
+        JSON.stringify({
+          kind: "codex",
+          prompt,
+          parent: id,
+          edit,
+          references: freeze(db, input.references ?? [], prompt, id),
+        }),
       );
       return send({ request });
     }
