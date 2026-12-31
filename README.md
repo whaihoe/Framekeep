@@ -1,5 +1,7 @@
 # Framekeep
 
+**[Set up local ComfyUI](docs/local-comfyui.md)** · Generate from the canvas with FLUX.2 Klein 4B, including numbered references and local Keep edits. Hardware validation is pending.
+
 [Framekeep 0.2 · Canvas and Iteration](docs/0.2.md) tracks features and acceptance criteria.
 
 Take the sky from one image and the mountains from another. Keep both originals, inspect the result and trace it back to its sources.
@@ -55,7 +57,7 @@ With `--project --codex-images`, MCP exposes `place_screenshot`. Supply a fresh 
 
 Open **Generate → Codex → ChatGPT plan** or **Edit → AI edit → ChatGPT plan**. Continue with ChatGPT in a new tab and approve plan usage. Return to the original tab, select a model and choose **Refine with ChatGPT**. Only **Use suggestion** changes the prompt. Image previews are optional in the editor. You can disconnect in either panel.
 
-Framekeep uses local OAuth with PKCE and the official OpenAI Node SDK for streaming Responses. An eligible account, granted plan permission and an available model are required. Explicit refinement, outline suggestions, screen detection and quality review send the requested prompt or preview. No API key fallback or automatic retry is used. [OpenAI describes eligibility for local personal and open-source apps](https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt). Plan limits or credits can apply. [Preview limitations](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations/) exclude image generation. Use **Copy for Codex** separately for that. A Codex MCP connection works without signing in to Framekeep.
+Framekeep uses local OAuth with PKCE and the official OpenAI Node SDK for streaming Responses. An eligible account, granted plan permission and an available model are required. Explicit refinement, outline suggestions, screen detection and quality review send the requested prompt or preview. No API key fallback or automatic retry is used. [OpenAI describes eligibility for local personal and open-source apps](https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt). Plan limits or credits can apply. [Preview limitations](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations/) exclude image generation. Use Local ComfyUI for direct rendering or **Copy for Codex** for a separate turn. A Codex MCP connection works without signing in to Framekeep.
 
 ## Optional AI connections
 
@@ -63,6 +65,7 @@ Local editing needs no account. Use only a trusted local machine. The server kee
 
 | Action | What leaves the device | Billing |
 | --- | --- | --- |
+| **Local ComfyUI** | Prompts, source images and guide previews go to the configured loopback port. ComfyUI stores its own files. | Local hardware. No API key. |
 | **Generate → Comfy Router** on the canvas | A prompt sent through Comfy Router to Nano Banana 2 for a square image. The workspace key authenticates that request. | Confirm one paid request using [Comfy credits](https://docs.comfy.org/development/comfy-router/api). Check pricing and any unresolved requests first. |
 | **Generate or AI edit → ChatGPT plan** | Sign in through the browser. Send the instruction and optionally one small preview. Review the proposed wording before using it. | [Eligible ChatGPT plan](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations) usage for assistance only. No image generation on this connection. |
 | **AI edit → Ideogram** | View the input and mask locally first. Even the quote sends the full normalized source, mask and prompt. A protected region is still shared. | Use an [Ideogram workspace key](https://docs.ideogram.ai/plans-and-billing/ideogram-api). Review the quote and confirm the paid edit separately. Purchased credits may be used. |
@@ -92,7 +95,7 @@ To allow local editing, add both `"--project"` and `"--local-edits"`. This grant
 
 ## Direct a shot with references
 
-In a folder with images, box-select up to five cards or Shift-click them. One draft child appears with numbered links. In the bottom bar type **@1 background, @2 monitor, @3 lighting** and press Enter. **Generate via Codex** queues the request and copies the instruction. Send it in Codex to run generation. Shift+Enter adds a line. The draft survives reload in this tab.
+In a folder with images, box-select up to five cards or Shift-click them. One draft child appears with numbered links. In the bottom bar type **@1 background, @2 monitor, @3 lighting** and press Enter. With Local ComfyUI selected, the result returns to the canvas automatically. With Codex selected, **Generate via Codex** queues the request and copies the instruction. Send it in Codex to run generation. Shift+Enter adds a line. The draft survives reload in this tab.
 
 You can also type **@** and click a card or search by title to link it while writing. Dragging a line between two images starts the same draft. Drag more lines into the child or click additional images. Click a thumbnail to insert its number. Toggle the monitor icon to keep a screenshot local. Use **Merge / Place** with two images for a local composite.
 
@@ -102,7 +105,7 @@ For detailed controls choose **Generate → Add image**. Choose Subject, Setting
 
 Choose **Screen** for a screenshot to place locally. The Codex request gives the agent dimensions and your note for that slot and omits its image. Other slots include previews. A trusted project client can still request images independently. These controls describe what the brief includes. They do not restrict project access. ChatGPT refinement here reads the text alone. Comfy Router is text-only.
 
-Use **Focus on a detail** to crop an individual guide before sharing its preview. Replace the guide to clear the crop. In **AI edit**, Keep protects the original pixels and references direct the Codex edit. Only Codex uses these guides.
+Use **Focus on a detail** to crop an individual guide before sharing its preview. Replace the guide to clear the crop. In **AI edit**, Keep protects the original pixels and references direct the Codex edit. Codex and Local ComfyUI support these guides.
 
 Save the prompt and assignments as a named set before starting another shot. Numbered slots stay fixed when replacing a guide. Use **Copy for Codex** to create a frozen request. A changed brief needs a new request. Reopen a result to reuse its brief or place the original screen, adjust the corners and preview. Dashed lines indicate guidance. Solid lines identify actual source images. Guide roles are suggestions and carry no exact-pixel guarantee.
 

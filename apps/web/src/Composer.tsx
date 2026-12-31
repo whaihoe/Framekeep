@@ -1,3 +1,4 @@
+import { LocalStatus, LocalControls, useEngine } from "./Local.tsx";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Panel,
@@ -67,14 +68,17 @@ export function Composer({
   const { draft, set, message, report, busy, wait, attach } = state;
   const { references: refs, prompt, request } = draft;
   const flow = useReactFlow();
+  const engine = useEngine();
+  const local = engine.local && !request;
+  const active = local && !!engine.job;
   const input = useRef<HTMLTextAreaElement>(null);
   const [manual, fallback] = useState("");
   const [mention, at] = useState(-1);
   const ids = refs.map((g) => g.id);
   const key = ids.join(",");
-  const frozen = !!request || busy;
+  const frozen = !!request || busy || active || engine.busy;
   const selectRef = useRef(attach);
-  selectRef.current = attach;
+  selectRef.current = frozen ? () => {} : attach;
   useOnSelectionChange({
     onChange: React.useCallback(({ nodes }: { nodes: Node[] }) => {
       if (nodes.length >= 2) selectRef.current(nodes.map((n) => n.id));
@@ -111,17 +115,23 @@ export function Composer({
       id: pending,
       type: "output",
       selectable: false,
-      draggable: !request,
+      draggable: !request && !active,
       ariaLabel: "Pending child",
       position: draft.position ?? existing?.position ?? { x, y },
       className: "pendingShot",
       data: {
         label: (
           <div>
-            <b>{request ? "Queued for Codex" : "New child"}</b>
+            <b>
+              {request
+                ? "Queued for Codex"
+                : active && engine.job?.position
+                  ? "Local render"
+                  : "New child"}
+            </b>
             <small>
               {refs.length} linked image{refs.length === 1 ? "" : "s"} ·{" "}
-              {request ? "Awaiting result" : "Drag another line here"}
+              {request || active ? "Awaiting result" : "Drag another line here"}
             </small>
           </div>
         ),
@@ -129,7 +139,7 @@ export function Composer({
       style: { width: 246, borderRadius: 16 },
     };
     flow.setNodes((all) => [...all.filter((n) => n.id !== pending), node]);
-    if (refs.length > 1 && (!existing || !request)) {
+    if ((refs.length > 1 || local) && (!existing || !request)) {
       const frame = requestAnimationFrame(
         () =>
           void flow.fitView({
@@ -141,7 +151,7 @@ export function Composer({
             ],
             padding: {
               top: "80px",
-              bottom: "226px",
+              bottom: active ? "340px" : local ? "285px" : "268px",
               left: "48px",
               right: "48px",
             },
@@ -154,7 +164,7 @@ export function Composer({
       );
       return () => cancelAnimationFrame(frame);
     }
-  }, [key, request, flow]);
+  }, [key, request, flow, active, local]);
   function reset() {
     set({ references: [], prompt: "" });
     report("");
@@ -162,6 +172,26 @@ export function Composer({
     at(-1);
     flow.setNodes((all) => all.map((n) => ({ ...n, selected: false })));
   }
+  const localId = useRef("");
+  useEffect(() => {
+    if (engine.job && !engine.job.parent && engine.job.position && !request) {
+      localId.current = engine.job.request;
+      set({
+        prompt: engine.job.prompt,
+        references: engine.job.references,
+        position: engine.job.position,
+      });
+    }
+  }, [engine.job?.request]);
+  useEffect(() => {
+    if (
+      engine.completed?.child &&
+      engine.completed.request === localId.current
+    ) {
+      reset();
+      report("Saved local render to canvas.");
+    }
+  }, [engine.completed]);
   useEffect(() => {
     if (!request) return;
     let disposed = false;
@@ -214,13 +244,23 @@ export function Composer({
     });
   }
   async function submit() {
-    if (busy || !prompt.trim()) return;
+    if (busy || !prompt.trim() || (local && engine.job)) return;
     wait(true);
     report("");
     at(-1);
     try {
       const normalized = normalizeMentions(prompt);
       const position = flow.getNode(pending)?.position;
+      if (local) {
+        localId.current =
+          (await engine.start(
+            { prompt: normalized, references: refs },
+            "",
+            undefined,
+            position,
+          )) ?? "";
+        return;
+      }
       const job = request
         ? { request }
         : await call("codex", "", {
@@ -356,6 +396,24 @@ export function Composer({
           )}
         </div>
       )}
+      {!request && (
+        <div className="engineRow">
+          <select
+            aria-label="Generation engine"
+            disabled={busy || engine.busy || !!engine.job}
+            value={local ? "local" : "codex"}
+            onChange={(e) => {
+              engine.setLocal(e.target.value === "local");
+              report("");
+            }}
+          >
+            <option value="local">Local ComfyUI</option>
+            <option value="codex">Codex</option>
+          </select>
+          {local && <LocalControls compact />}
+        </div>
+      )}
+      <LocalStatus />
       <div className="shotLine">
         <textarea
           aria-label="Child prompt"
@@ -395,15 +453,29 @@ export function Composer({
         />
         <button
           className="sendShot"
-          title="Queue and copy the request to send in Codex"
-          disabled={busy || !prompt.trim()}
+          title={
+            local
+              ? "Render with local ComfyUI"
+              : "Queue and copy the request to send in Codex"
+          }
+          disabled={busy || engine.busy || active || !prompt.trim()}
           onClick={submit}
         >
-          {request ? "Copy again" : busy ? "Queuing…" : "Generate via Codex"}
+          {local
+            ? active
+              ? "Rendering…"
+              : busy
+                ? "Starting…"
+                : "Generate"
+            : request
+              ? "Copy again"
+              : busy
+                ? "Queuing…"
+                : "Generate via Codex"}
         </button>
         {(refs.length > 0 || prompt) && (
           <button
-            disabled={busy}
+            disabled={busy || active}
             aria-label={request ? "New shot" : "Clear shot"}
             title={request ? "New shot · request remains queued" : "Clear shot"}
             onClick={reset}

@@ -1,3 +1,4 @@
+import { LocalEdit } from "./Local.tsx";
 import { References } from "./References.tsx";
 import type { Item } from "./client.ts";
 import { Plan } from "./Plan.tsx";
@@ -95,7 +96,7 @@ export function Connections({
         }}
       />
       <div className="codex-box">
-        <b>Codex</b>
+        <b>Image references</b>
         <References
           items={items}
           refresh={refresh}
@@ -104,6 +105,10 @@ export function Connections({
             change({ guides: next.references, prompt: next.prompt })
           }
         />
+      </div>
+      <LocalEdit id={id} edit={edit} complete={complete} />
+      <div className="codex-box">
+        <b>Codex</b>{" "}
         <Codex
           references={edit.guides}
           id={id}

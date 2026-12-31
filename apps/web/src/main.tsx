@@ -1,3 +1,4 @@
+import { useLocal, LocalContext, LocalStatus } from "./Local.tsx";
 import { Composer, useComposer, pending } from "./Composer.tsx";
 import { type Brief } from "./References.tsx";
 import { Projects } from "./Projects.tsx";
@@ -124,6 +125,10 @@ function Workspace() {
   const [archive, setArchive] = React.useState(false);
   const active = items.find((i) => i.id === selected && !i.archived);
   const { hand, setHand } = useHand(!gallery && !generate && !active);
+  const engine = useLocal(
+    import.meta.env.DEV && !busy && !unavailable,
+    () => void refresh(undefined, true),
+  );
   async function refresh(next?: string, background = false, poll = false) {
     if (background && polling.current) return;
     if (background) polling.current = true;
@@ -298,7 +303,7 @@ function Workspace() {
     },
     style: { ...nodes[0].style, width: compact ? 180 : 290 },
   }));
-  return (
+  const workspaceView = (
     <main
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
@@ -410,6 +415,16 @@ function Workspace() {
         {error && <div role="alert">{error}</div>}
       </header>
       <section>
+        {engine.job && (!shown.length || gallery || archive) && (
+          <div className="localFloat">
+            <LocalStatus />
+          </div>
+        )}
+        {!generate && !engine.job && !shown.length && engine.note && (
+          <div role="status" className="localFloat localStatus">
+            {engine.note}
+          </div>
+        )}
         {arrival && (
           <div className="arrival" role="status">
             <img src={api + arrival.id} alt="" />
@@ -527,11 +542,14 @@ function Workspace() {
                 !hand &&
                 !(e.target as Element).closest("button,.react-flow__handle")
               ) {
+                if (engine.job || engine.busy) return;
                 if (composer.pick.current) composer.pick.current(n.id);
                 else composer.attach([n.id]);
               }
             }}
             isValidConnection={(edge) =>
+              !engine.job &&
+              !engine.busy &&
               !composer.busy &&
               !composer.draft.request &&
               edge.source !== edge.target
@@ -578,7 +596,11 @@ function Workspace() {
               <Composer state={composer} items={shown} combine={combine} />
             )}
             <Dock
-              guide={items.length && !archive ? composer.attach : undefined}
+              guide={
+                items.length && !archive && !engine.job && !engine.busy
+                  ? composer.attach
+                  : undefined
+              }
               hand={hand}
               setHand={setHand}
               padding={fit.padding}
@@ -587,6 +609,11 @@ function Workspace() {
         )}
       </section>
     </main>
+  );
+  return (
+    <LocalContext.Provider value={engine}>
+      {workspaceView}
+    </LocalContext.Provider>
   );
 }
 createRoot(document.getElementById("root")!).render(<Workspace />);

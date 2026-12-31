@@ -47,6 +47,7 @@ try {
       await fixture("Light.png", "#f5db7c"),
     ]);
   await page.waitForSelector(".card-edit");
+  await page.getByLabel("Generation engine").selectOption("codex");
   const click = async (name) =>
     page.getByRole("button", { name, exact: true }).click();
   const port = async (i, name) =>

@@ -177,7 +177,11 @@ export function insertRevision(
         Number(y) + 320,
       );
     } else db.prepare("INSERT INTO position VALUES (?,?,0)").run(seq, x);
-    if (generation && "kind" in recipe && recipe.kind === "codex") {
+    if (
+      generation &&
+      "kind" in recipe &&
+      (recipe.kind === "codex" || recipe.kind === "local")
+    ) {
       const location = db
         .prepare(
           "SELECT json_extract(command,'$.position') AS location FROM job WHERE request_id=?",
