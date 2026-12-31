@@ -1,10 +1,10 @@
+import { importStill } from "../../../../packages/storage/src/importStill.ts";
 import type { library } from "../../../../packages/storage/src/library.ts";
 import { studio } from "./studio.ts";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 import {
-  addImage,
   InvalidImage,
   list,
   move,
@@ -52,9 +52,11 @@ export async function projectApi(
     if (req.headers.origin !== "http://" + host) return send(403);
     const upload = req.method === "POST" && !id;
     if (!upload && req.method !== "PATCH") return send(405);
+    const mime = req.headers["content-type"] ?? "";
     if (
-      req.headers["content-type"] !==
-      (upload ? "image/png" : "application/json")
+      upload
+        ? !["image/png", "image/jpeg", "image/webp"].includes(mime)
+        : mime !== "application/json"
     )
       return send(415);
     const chunks: Buffer[] = [];
@@ -72,7 +74,18 @@ export async function projectApi(
           ?.replace(/[\x00-\x1f]/g, "")
           .trim()
           .slice(0, 100) || "Untitled";
-      return send(201, await addImage(db, title, bytes));
+      return send(
+        201,
+        String(
+          await importStill(
+            db,
+            title,
+            bytes,
+            mime,
+            url.searchParams.get("reuse") === "1",
+          ),
+        ),
+      );
     }
     const parsed = point.safeParse(JSON.parse(bytes.toString()));
     if (!parsed.success) return send(400);

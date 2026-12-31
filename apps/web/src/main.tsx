@@ -196,7 +196,7 @@ function Workspace() {
           api + "?" + new URLSearchParams({ name: file.name }),
           {
             method: "POST",
-            headers: { "Content-Type": "image/png" },
+            headers: { "Content-Type": file.type || "image/png" },
             body: file,
           },
         );
@@ -204,7 +204,7 @@ function Workspace() {
           failed.push(
             file.name +
               (result.status === 400
-                ? " needs a valid, still PNG up to 16 MP."
+                ? " needs a still PNG, JPEG or WebP up to 16 MP."
                 : " could not be saved. Check the server."),
           );
       } catch {
@@ -346,7 +346,7 @@ function Workspace() {
               hidden
               ref={input}
               type="file"
-              accept="image/png"
+              accept="image/png,image/jpeg,image/webp"
               multiple
               onChange={(event) => {
                 const files = Array.from(event.target.files ?? []);
@@ -374,7 +374,7 @@ function Workspace() {
                 onClick={() => input.current?.click()}
               >
                 <Icon name="upload" />
-                {busy ? "Loading…" : "Import PNG"}
+                {busy ? "Loading…" : "Import images"}
               </button>
             </nav>
           </>
@@ -424,7 +424,11 @@ function Workspace() {
         ) : !shown.length && import.meta.env.DEV ? (
           <div className="empty">
             <h2>{archive ? "Archive is empty" : "Start a new canvas"}</h2>
-            {!archive && <p>Drop a PNG here or generate your first image.</p>}
+            {!archive && (
+              <p>
+                Drop PNG, JPEG or WebP images here or generate your first image.
+              </p>
+            )}
           </div>
         ) : gallery ? (
           <div className="gallery">
