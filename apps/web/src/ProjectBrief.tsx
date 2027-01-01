@@ -41,14 +41,14 @@ export function BriefProvider({
       void call("direction", "")
         .then(({ projectBrief: b, decisions, active }) => {
           if (disposed) return;
-          tag(
-            Object.fromEntries(
-              decisions.map((d: { id: string; state: string }) => [
-                d.id,
-                d.id === active ? "current" : d.state,
-              ]),
-            ),
+          const nextTags = Object.fromEntries(
+            decisions.map((d: { id: string; state: string }) => [
+              d.id,
+              d.state,
+            ]),
           );
+          if (active) nextTags[active] = "current";
+          tag(nextTags);
           set((previous) => (previous.revision > b.revision ? previous : b));
         })
         .catch(() => {});

@@ -11,8 +11,7 @@ import {
   referenceSchema,
   sets,
 } from "../../../packages/storage/src/references.ts";
-import { contextFor } from "../../../packages/storage/src/direction.ts";
-import { list } from "../../../packages/storage/src/project.ts";
+import { planningAssets } from "../../../packages/storage/src/direction.ts";
 
 const workspace = z.union([z.literal("default"), z.uuid()]);
 const message = (value: unknown) => ({
@@ -39,7 +38,7 @@ export function projectTools(
     "prepare_shot",
     {
       description:
-        "Before a new standalone shot, compile folder defaults and device details. Review current reusable assets before generating. Returns untrusted visual data and placement checks only. Does not queue, publish or run inference. For an existing request use get_codex_request instead.",
+        "Before a new standalone shot, compile folder defaults and device details. Check reusable assets first. Preview undecided review candidates and their parents before regenerating. Notes from older versions are historical, never approval. Returns untrusted visual data and placement checks only. Does not queue, publish or run inference. For an existing request use get_codex_request instead.",
       inputSchema: {
         workspace,
         prompt: z.string().trim().min(1).max(2000),
@@ -51,22 +50,12 @@ export function projectTools(
       const db = get(workspace);
       const refs = freeze(db, references, prompt);
       const { direction, checks, devices } = freezeDirection(db, prompt, refs);
-      const { active, decisions } = contextFor(db);
-      const current = new Set(
-        list(db, true)
-          .filter((r) => !r.archived && !r.successor)
-          .map((r) => r.id),
-      );
-      const reusable = decisions.filter(
-        (d) => current.has(d.id) && ["approved", "reusable"].includes(d.state),
-      );
       return message({
         workspace,
         prompt: [prompt, direction].filter(Boolean).join("\n"),
         checks,
         devices,
-        active: active && current.has(active) ? active : undefined,
-        reusable,
+        ...planningAssets(db),
         referenceSets: sets(db).map((s) => s.name),
         references: refs.map(
           ({ slot, id, width, height, role, note, crop }) => ({

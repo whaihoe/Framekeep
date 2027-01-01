@@ -1,3 +1,4 @@
+import { decide, planningAssets } from "../packages/storage/src/direction.ts";
 import { difference } from "../packages/storage/src/difference.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -37,12 +38,29 @@ test("A stand correction keeps its position and reuses the screenshot once", asy
     prompt: "",
   };
   const mockup = await commitEdit(db, scene, edit);
+  decide(db, scene, { state: "approved", note: "Original", active: true });
+  decide(db, screen, { state: "reusable", note: "Keep", active: false });
   const correction = await saveVersion(
     db,
     scene,
     { ...edit, other: patch },
     scene,
   );
+  const plan = planningAssets(db);
+  assert.equal(plan.active, correction.child);
+  assert.deepEqual(
+    plan.reusable.map((d) => d.id),
+    [screen],
+  );
+  assert.equal(plan.review[0].id, correction.child);
+  assert.equal(plan.review[0].sourceOfNote, scene);
+  assert.equal(plan.review[0].state, "undecided");
+  decide(db, correction.child, {
+    state: "rejected",
+    active: false,
+    note: "Bad fit",
+  });
+  assert.equal(planningAssets(db).review.length, 0);
   const result = await reapply(db, mockup.child);
   await assert.rejects(() => reapply(db, mockup.child));
   assert.equal((await difference(db, scene, correction.child)).changed, 100);
