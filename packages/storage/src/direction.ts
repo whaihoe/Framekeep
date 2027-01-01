@@ -1,3 +1,5 @@
+import { list } from "./project.ts";
+import { projectBrief } from "./projectBrief.ts";
 import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 import { Problem } from "./problem.ts";
@@ -26,7 +28,7 @@ export function contextFor(db: DatabaseSync) {
       "SELECT request_id AS request,status,json_extract(command,'$.parent') AS parent,json_extract(command,'$.prompt') AS prompt FROM job WHERE json_extract(command,'$.kind')='codex' AND status IN ('queued','failed') ORDER BY rowid DESC",
     )
     .all();
-  return { active, decisions, requests };
+  return { active, decisions, requests, projectBrief: projectBrief(db) };
 }
 export function decide(db: DatabaseSync, id: string, input: unknown) {
   const { state, note, active } = decision.parse(input);
@@ -60,4 +62,46 @@ export function cancelRequest(db: DatabaseSync, request: string) {
       .run(request).changes
   )
     throw new Problem("Request no longer open.");
+}
+
+export function planningAssets(db: DatabaseSync) {
+  const { active, decisions } = contextFor(db);
+  const rows = new Map(list(db, true).map((row) => [row.id, row]));
+  const latest = (id: string) => {
+    let row = rows.get(id);
+    const seen = new Set();
+    while (row?.successor) {
+      if (seen.has(row.id)) return;
+      seen.add(row.id);
+      row = rows.get(row.successor);
+    }
+    if (row && !row.archived) return row;
+  };
+  const reusable = decisions.filter(
+    (d) =>
+      latest(d.id)?.id === d.id && ["approved", "reusable"].includes(d.state),
+  );
+  const byId = new Map(decisions.map((d) => [d.id, d.state]));
+  const review = decisions.flatMap((d) => {
+    if (d.state === "rejected") return [];
+    const row = latest(d.id);
+    if (!row || (byId.has(row.id) && byId.get(row.id) !== "undecided"))
+      return [];
+    return [
+      {
+        id: row.id,
+        title: row.title,
+        state: "undecided",
+        parents: row.parents,
+        sourceOfNote: d.id,
+        note: d.note,
+      },
+    ];
+  });
+  return {
+    active:
+      active && latest(String(active))?.id === active ? active : undefined,
+    reusable,
+    review,
+  };
 }

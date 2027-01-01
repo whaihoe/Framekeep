@@ -1,3 +1,9 @@
+import {
+  devices,
+  devicePrompt,
+  ShotPreview,
+  useDecisions,
+} from "./ProjectBrief.tsx";
 import { LocalStatus, LocalControls, useEngine } from "./Local.tsx";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -291,6 +297,17 @@ export function Composer({
       state.pick.current = null;
     };
   });
+  const tags = useDecisions();
+  const rank = (id: string) =>
+    ids.includes(id)
+      ? 5
+      : tags[id] === "current"
+        ? 4
+        : tags[id] === "approved"
+          ? 3
+          : tags[id] === "reusable"
+            ? 2
+            : 1;
   const options =
     mention < 0
       ? []
@@ -299,6 +316,7 @@ export function Composer({
             (i) =>
               !i.archived &&
               !i.successor &&
+              (tags[i.id] !== "rejected" || ids.includes(i.id)) &&
               (refs.length < 5 || ids.includes(i.id)) &&
               i.title
                 .toLowerCase()
@@ -308,9 +326,7 @@ export function Composer({
                     .toLowerCase(),
                 ),
           )
-          .sort(
-            (a, b) => Number(ids.includes(b.id)) - Number(ids.includes(a.id)),
-          );
+          .sort((a, b) => rank(b.id) - rank(a.id));
   return (
     <Panel position="bottom-center" className="composer nodrag nopan nowheel">
       {mention >= 0 && options.length > 0 && (
@@ -321,7 +337,10 @@ export function Composer({
               {ids.includes(i.id)
                 ? "@" + refs.find((r) => r.id === i.id)?.slot + " · "
                 : ""}
-              {i.title}
+              {i.title}{" "}
+              {tags[i.id] && tags[i.id] !== "undecided" && (
+                <small>{tags[i.id]}</small>
+              )}
             </button>
           ))}
         </div>
@@ -410,7 +429,33 @@ export function Composer({
             <option value="local">Local ComfyUI</option>
             <option value="codex">Codex</option>
           </select>
-          {local && <LocalControls compact />}
+          {local && <LocalControls compact />}{" "}
+          {!frozen && (
+            <>
+              <select
+                aria-label="Add device mockup"
+                disabled={prompt.length > 1980}
+                value=""
+                onChange={(e) => {
+                  set({
+                    ...draft,
+                    prompt: devicePrompt(prompt, e.target.value),
+                  });
+                  if (local && engine.size === "square")
+                    engine.setSize("portfolio");
+                  input.current?.focus();
+                }}
+              >
+                <option value="" disabled>
+                  + Device
+                </option>
+                {devices.map((d) => (
+                  <option key={d}>{d}</option>
+                ))}
+              </select>
+              <ShotPreview items={items} prompt={prompt} guides={refs} />
+            </>
+          )}
         </div>
       )}
       <LocalStatus />

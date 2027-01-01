@@ -1,3 +1,7 @@
+import {
+  projectBrief,
+  saveBrief,
+} from "../../../../packages/storage/src/projectBrief.ts";
 import { activeLocal, startLocal, pollLocal, inspectLocal } from "./local.ts";
 import {
   queueBrief,
@@ -184,6 +188,8 @@ export async function studio(
       res.setHeader("X-Changed-Pixels", result.changed);
       return image(result.bytes);
     }
+    if (action === "project-brief") return send(projectBrief(db));
+    if (action === "save-brief") return send(saveBrief(db, input));
     if (action === "direction") return send(contextFor(db));
     if (action === "decision") {
       decide(db, id, input);

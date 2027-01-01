@@ -16,7 +16,7 @@ export function Review({ brief }: { brief: Brief }) {
             .catch((err) => report(err.message));
       }}
     >
-      <summary>Preview guides for Codex</summary>
+      <summary>Preview outgoing guides</summary>
       {error ? (
         <p role="alert">{error}</p>
       ) : items ? (

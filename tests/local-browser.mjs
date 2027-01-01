@@ -20,6 +20,12 @@ page.on("pageerror", (e) => console.log(e.message));
 try {
   await page.goto(server.resolvedUrls.local[0]);
   await page.waitForSelector(".empty");
+  await button("Project brief").click();
+  await page.getByLabel("Device family").selectOption("apple");
+  await page.getByLabel("Art direction").fill("Soft daylight on warm stone");
+  await page.getByLabel(/Original artwork/).check();
+  await button("Save brief").click();
+  await page.locator(".briefTrigger").filter({ hasText: "Apple" }).waitFor();
   await button("Generate").click();
   await button("Local ComfyUI").click();
   await page.getByLabel("ComfyUI port").fill(String(port));
@@ -36,9 +42,32 @@ try {
   await page.locator(".react-flow__node img").click({ modifiers: ["Shift"] });
   await page.getByText(/1 linked image/).waitFor();
   await page.getByLabel("Child prompt").fill("@1 use the lighting");
+  await page.getByLabel("Add device mockup").selectOption("Phone");
+  await page
+    .locator(".shotPreview summary")
+    .filter({ hasText: "iPhone" })
+    .click();
+  await page
+    .locator(".shotPreview p")
+    .filter({ hasText: "Dynamic Island" })
+    .waitFor();
+  assert.equal(
+    await page.getByLabel("Child prompt").inputValue(),
+    "Phone mockup. @1 use the lighting",
+  );
+  await page.locator(".shotPreview summary").click();
   state.phase = "rendering";
   await page.locator(".sendShot").click();
   await page.getByText("Rendering locally…", { exact: true }).waitFor();
+  assert.match(state.posts[1].prompt["4"].inputs.text, /Dynamic Island/);
+  assert.match(
+    state.posts[1].prompt["4"].inputs.text,
+    /Soft daylight on warm stone/,
+  );
+  assert.match(
+    state.posts[1].prompt["4"].inputs.text,
+    /Do not invent lettering/,
+  );
   assert.equal(state.uploads.length, 1);
   await page.waitForTimeout(450);
   const pending = await page.locator(".pendingShot").boundingBox();

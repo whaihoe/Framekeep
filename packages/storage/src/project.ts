@@ -47,11 +47,23 @@ export function openProject(file = projectFile, readOnly = false) {
 export function list(db: DatabaseSync, editor = false) {
   return db
     .prepare(
-      "SELECT r.id,title,x,y,json_extract(r.recipe,'$.references') AS refs,(SELECT value FROM settings WHERE name='next:'||r.id) successor,coalesce(e.archived,0) archived, (SELECT count(*) FROM submission WHERE source=r.id AND state IN ('pending','sending')) waiting, (SELECT json_group_array(a.id ORDER BY link.slot) FROM parent link JOIN revision a ON link.parent_seq=a.seq WHERE link.child_seq=r.seq) parents FROM revision r JOIN position p ON r.seq=p.revision_seq LEFT JOIN editor e ON e.revision_id=r.id ORDER BY r.seq",
+      "SELECT r.id,title,x,y,a.width,a.height,json_extract(r.recipe,'$.references') AS refs,(SELECT value FROM settings WHERE name='next:'||r.id) successor,coalesce(e.archived,0) archived, (SELECT count(*) FROM submission WHERE source=r.id AND state IN ('pending','sending')) waiting, (SELECT json_group_array(a.id ORDER BY link.slot) FROM parent link JOIN revision a ON link.parent_seq=a.seq WHERE link.child_seq=r.seq) parents FROM revision r JOIN asset a ON a.id=r.image_id JOIN position p ON r.seq=p.revision_seq LEFT JOIN editor e ON e.revision_id=r.id ORDER BY r.seq",
     )
     .all()
     .map(
-      ({ id, title, x, y, parents, archived, waiting, successor, refs }) => ({
+      ({
+        id,
+        title,
+        x,
+        y,
+        parents,
+        archived,
+        waiting,
+        successor,
+        refs,
+        width,
+        height,
+      }) => ({
         id,
         title,
         position: { x, y },
@@ -69,7 +81,7 @@ export function list(db: DatabaseSync, editor = false) {
           : {}),
         ...(successor ? { successor } : {}),
         parents: JSON.parse(String(parents)),
-        ...(editor ? { archived: !!archived, waiting } : {}),
+        ...(editor ? { archived: !!archived, waiting, width, height } : {}),
       }),
     );
 }

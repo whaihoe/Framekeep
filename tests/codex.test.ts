@@ -41,6 +41,37 @@ test("Codex publication stays in the output folder and applies a frozen selectio
       env: { FRAMEKEEP_PROJECT_FILE: file, CODEX_HOME: dir },
     }),
   );
+  const read = async (name: string, args: Record<string, unknown>) => {
+    const response = await client.callTool({
+      name,
+      arguments: { workspace: "default", ...args },
+    });
+    assert.ok(!response.isError);
+    return JSON.parse((response.content as { text: string }[])[0].text);
+  };
+  const original = (await read("project_context", {})).projectBrief;
+  const saved = await read("set_project_brief", {
+    projectBrief: { ...original, hardware: "apple", notes: "Warm stone" },
+  });
+  const prepared = await read("prepare_shot", { prompt: "laptop mockup" });
+  assert.match(prepared.prompt, /MacBook Pro/);
+  assert.match(prepared.prompt, /Warm stone/);
+  const shot = queueBrief(db, {
+    prompt: "Phone mockup",
+    parent: "",
+    references: [],
+  });
+  await read("set_project_brief", {
+    projectBrief: { ...original, revision: saved.revision },
+  });
+  const snapshot = await read("get_codex_request", { request: shot.request });
+  assert.match(snapshot.prompt, /Warm stone/);
+  assert.match(snapshot.prompt, /Dynamic Island/);
+  assert.equal(snapshot.originalPrompt, "Phone mockup");
+  await client.callTool({
+    name: "close_codex_request",
+    arguments: { workspace: "default", request: shot.request },
+  });
   const png = (background: string, width = 2) =>
     sharp({ create: { width, height: 1, channels: 4, background } })
       .png()

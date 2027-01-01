@@ -1,3 +1,5 @@
+import { ShotPreview } from "./ProjectBrief.tsx";
+import type { ShotDirection } from "../../../packages/storage/src/mockup.ts";
 import type { Brief } from "./References.tsx";
 import { Organize } from "./Projects.tsx";
 import { Direction } from "./Direction.tsx";
@@ -62,7 +64,11 @@ export function Editor({
   });
   const [details, setDetails] = useState<{
     jobs: { id: string; state: string }[];
-    recipe: Partial<Brief> & { count?: number; edit?: Edit };
+    recipe: Partial<Brief> & {
+      artDirection?: ShotDirection;
+      count?: number;
+      edit?: Edit;
+    };
   }>();
   const [ready, setReady] = useState(false);
   const [message, report] = useState("");
@@ -722,6 +728,12 @@ export function Editor({
               </button>
             </div>
           ) : null}
+          {details?.recipe.artDirection && (
+            <ShotPreview
+              prompt={details.recipe.prompt ?? ""}
+              snapshot={details.recipe.artDirection}
+            />
+          )}{" "}
           <Organize id={id} title={title} />
           <Direction id={id} />
           {[prior?.id, item.successor].map(
@@ -810,7 +822,6 @@ export function Editor({
               Open source draft
             </button>
           )}
-
           {details?.recipe.edit && (
             <button
               onClick={() =>

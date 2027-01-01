@@ -1,3 +1,4 @@
+import { useBrief } from "./ProjectBrief.tsx";
 import type { Guide } from "./References.tsx";
 import { useEffect, useState } from "react";
 import { workspace, call, type Edit } from "./client.ts";
@@ -13,7 +14,7 @@ export function handoff(request: string, id: string) {
     (id
       ? "Edit the supplied image at its original dimensions. White in any mask marks protected pixels. "
       : "") +
-    "Follow numbered guides by role. Keep screen slots blank for local placement. Call publish_codex_image with the generated PNG path, a short title and the same request " +
+    "Use the returned prompt with frozen project guidance. Follow numbered guides by role. Review the result against checks before publishing. Keep screen slots blank for local placement. Call publish_codex_image with the generated PNG path, a short title and the same request " +
     request +
     "."
   );
@@ -38,7 +39,13 @@ export function Codex({
     original: string;
     reused?: boolean;
   }>();
-  const signature = JSON.stringify({ prompt, edit, references });
+  const brief = useBrief();
+  const signature = JSON.stringify({
+    prompt,
+    edit,
+    references,
+    revision: brief.revision,
+  });
   const changed = !!sent && sent.original !== signature;
   const [result, setResult] = useState("");
   const [busy, setBusy] = useState(false);

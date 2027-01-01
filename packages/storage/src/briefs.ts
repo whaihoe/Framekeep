@@ -1,3 +1,4 @@
+import { freezeDirection } from "./projectBrief.ts";
 import type { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
 import { guideImage, instruction, type Frozen } from "./references.ts";
@@ -26,7 +27,11 @@ export function queueBrief(
     references: Frozen[];
   },
 ) {
-  const { position, ...content } = brief;
+  const { position, ...raw } = brief;
+  const content = {
+    ...raw,
+    artDirection: freezeDirection(db, brief.prompt, brief.references),
+  };
   const command = JSON.stringify({ kind: "codex", ...content });
   db.exec("BEGIN IMMEDIATE");
   try {

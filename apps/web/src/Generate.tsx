@@ -1,3 +1,4 @@
+import { devices, devicePrompt, ShotPreview } from "./ProjectBrief.tsx";
 import { LocalControls, LocalStatus, useEngine } from "./Local.tsx";
 import { References, type Brief } from "./References.tsx";
 import type { Item } from "./client.ts";
@@ -128,20 +129,15 @@ export function Generate({
       {router && <p>Comfy Router · Nano Banana 2 · Square</p>}
       {!router && (
         <div className="presets" aria-label="Portfolio scenes">
-          {["Monitor", "Tablet", "Phone"].map((device, i) => (
+          {devices.map((device) => (
             <button
               key={device}
-              onClick={() =>
-                setPrompt(
-                  "Editorial portfolio photo, landscape 64:45 with a centered 16:9 safe area. A " +
-                    [
-                      "16:10 desktop monitor",
-                      "4:3 landscape tablet",
-                      "modern 9:19.5 portrait phone with thin bezels and a pill-shaped Dynamic Island above the site navigation",
-                    ][i] +
-                    " in soft directional light, tactile materials and realistic shadows. Keep all four glass corners visible in a subtle three-quarter view. Leave the screen completely blank and dark. No UI, text or logos. I will map a real screenshot onto the glass. ",
-                )
-              }
+              disabled={prompt.length > 1980}
+              onClick={() => {
+                setPrompt(devicePrompt(prompt, device));
+                if (local && engine.size === "square")
+                  engine.setSize("portfolio");
+              }}
             >
               {device}
             </button>
@@ -159,6 +155,9 @@ export function Generate({
           setConfirmed(false);
         }}
       />
+      {!router && (
+        <ShotPreview items={items} prompt={prompt} guides={references} />
+      )}{" "}
       {local ? (
         <>
           <LocalControls />
