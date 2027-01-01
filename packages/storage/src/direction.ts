@@ -1,3 +1,4 @@
+import { projectBrief } from "./projectBrief.ts";
 import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 import { Problem } from "./problem.ts";
@@ -26,7 +27,7 @@ export function contextFor(db: DatabaseSync) {
       "SELECT request_id AS request,status,json_extract(command,'$.parent') AS parent,json_extract(command,'$.prompt') AS prompt FROM job WHERE json_extract(command,'$.kind')='codex' AND status IN ('queued','failed') ORDER BY rowid DESC",
     )
     .all();
-  return { active, decisions, requests };
+  return { active, decisions, requests, projectBrief: projectBrief(db) };
 }
 export function decide(db: DatabaseSync, id: string, input: unknown) {
   const { state, note, active } = decision.parse(input);

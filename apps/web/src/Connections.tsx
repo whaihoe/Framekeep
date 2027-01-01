@@ -1,3 +1,4 @@
+import { ShotPreview } from "./ProjectBrief.tsx";
 import { LocalEdit } from "./Local.tsx";
 import { References } from "./References.tsx";
 import type { Item } from "./client.ts";
@@ -106,6 +107,7 @@ export function Connections({
           }
         />
       </div>
+      <ShotPreview items={items} prompt={edit.prompt} guides={edit.guides} />{" "}
       <LocalEdit id={id} edit={edit} complete={complete} />
       <div className="codex-box">
         <b>Codex</b>{" "}

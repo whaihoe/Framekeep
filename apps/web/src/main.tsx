@@ -1,3 +1,4 @@
+import { BriefProvider, BriefSettings } from "./ProjectBrief.tsx";
 import { useLocal, LocalContext, LocalStatus } from "./Local.tsx";
 import { Composer, useComposer, pending } from "./Composer.tsx";
 import { type Brief } from "./References.tsx";
@@ -453,6 +454,9 @@ function Workspace() {
                 ? "Example"
                 : "Empty canvas"}
           </span>
+          {import.meta.env.DEV && !busy && !unavailable && (
+            <BriefSettings />
+          )}{" "}
         </div>
         {import.meta.env.DEV && !shown.length && (unavailable || busy) ? (
           <div className="empty">
@@ -612,7 +616,9 @@ function Workspace() {
   );
   return (
     <LocalContext.Provider value={engine}>
-      {workspaceView}
+      <BriefProvider ready={import.meta.env.DEV && !busy && !unavailable}>
+        {workspaceView}
+      </BriefProvider>
     </LocalContext.Provider>
   );
 }

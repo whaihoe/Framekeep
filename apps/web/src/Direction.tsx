@@ -65,7 +65,10 @@ export function Direction({ id }: { id: string }) {
         disabled={!ready}
         onClick={() =>
           call("decision", id, { state, note, active })
-            .then(() => report("Saved for this project."))
+            .then(() => {
+              window.dispatchEvent(new Event("brief-saved"));
+              report("Saved for this project.");
+            })
             .catch((e) => report(e.message))
         }
       >

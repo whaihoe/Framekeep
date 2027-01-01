@@ -1,3 +1,4 @@
+import { freezeDirection } from "../../../../packages/storage/src/projectBrief.ts";
 import { randomInt } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import sharp from "sharp";
@@ -178,9 +179,11 @@ export async function startLocal(
     width = round(base.width * scale);
     height = round(base.height * scale);
   }
+  const artDirection = freezeDirection(db, prompt, refs);
   const { models } = await inspectLocal(port);
   const shot: Command = {
     kind: "local",
+    artDirection,
     request: id,
     models,
     port,
